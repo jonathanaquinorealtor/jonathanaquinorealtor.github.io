@@ -521,7 +521,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       footerFair:"Las Americas Real Estate apoya la igualdad de oportunidades de vivienda para todas las personas.",
       stickyCall:"Llamar",
       toastSaved:"Contacto de Jonathan guardado en tus descargas.",
-      toastCopied:"Información de contacto copiada.",
+      toastCopied:"Enlace del flyer copiado.",
       waGeneric:"Hola Jonathan, vi tu flyer y quiero más información.",
       waProperty:"Hola Jonathan, quiero información sobre el taller de llantas en 1955 Seaview Ave, Bridgeport ($790,000).",
       shareTitle:"Jonathan Aquino — Las Americas Real Estate",
@@ -572,7 +572,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       footerFair:"Las Americas Real Estate supports equal housing opportunity for everyone.",
       stickyCall:"Call",
       toastSaved:"Jonathan's contact saved to your downloads.",
-      toastCopied:"Contact info copied.",
+      toastCopied:"Flyer link copied.",
       waGeneric:"Hi Jonathan, I saw your flyer and I'd like more information.",
       waProperty:"Hi Jonathan, I'd like information about the tire shop at 1955 Seaview Ave, Bridgeport ($790,000).",
       shareTitle:"Jonathan Aquino — Las Americas Real Estate",
@@ -724,6 +724,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
   }
   /* The link to send: the flyer's public address (og:url), so a text message shows the big flyer picture.
      If the flyer is shown inside another site's frame, its own address would give no preview. */
+  /* Share sends the link ALONE: when text rides along, iPhone Messages shows plain words and no picture. */
   function shareUrl(){
     var m = document.querySelector('meta[property="og:url"]');
     var u = m && m.getAttribute("content");
@@ -731,12 +732,12 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
   }
   function fallbackShare(){
     var d = T[lang];
-    copyText(d.shareText + "\n" + shareUrl()).then(function(){ toast(d.toastCopied); }, function(){});
+    copyText(shareUrl()).then(function(){ toast(d.toastCopied); }, function(){});
   }
   $("shareBtn").addEventListener("click", function(){
     var d = T[lang];
     if (navigator.share) {
-      navigator.share({ title: d.shareTitle, text: d.shareText, url: shareUrl() })
+      navigator.share({ url: shareUrl() })
         .catch(function(err){ if (!err || err.name !== "AbortError") fallbackShare(); });
     } else {
       fallbackShare();
