@@ -539,7 +539,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
           <div class="when-box" id="whenBox"></div>
           <div class="field">
             <label for="cEmail" data-i18n="emailLabel">Tu correo (opcional, para mandarte la invitación)</label>
-            <input id="cEmail" type="email" autocomplete="email" maxlength="120" placeholder="nombre@correo.com">
+            <input id="cEmail" type="email" autocomplete="email" maxlength="120" data-i18n-ph="emailPh" placeholder="nombre@correo.com">
           </div>
           <p class="need" id="cNeed" role="alert"></p>
           <button type="button" class="btn btn-lime form-btn" id="confirmBtn"><span data-i18n="confirm">Confirmar mi cita</span></button>
@@ -660,7 +660,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       tzNote:"Horas de Connecticut", pickDay:"Escoge el día", pickTime:"Escoge la hora",
       loading:"Buscando mis horas libres…",
       noSlots:"Ahora mismo no tengo horas libres en el calendario. Escríbeme por WhatsApp y cuadramos la hora.",
-      emailLabel:"Tu correo (opcional, para mandarte la invitación)",
+      emailLabel:"Tu correo (opcional, para mandarte la invitación)", emailPh:"nombre@correo.com",
       confirm:"Confirmar mi cita", otherTime:"← Escoger otra hora", saving:"Guardando tu cita…",
       badEmail:"Ese correo no se ve bien. Corrígelo o déjalo en blanco.",
       okTitle:"¡Tu cita está confirmada!", okSub:"Ya está en mi calendario. Nos vemos pronto. — Jonathan",
@@ -744,7 +744,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       tzNote:"Connecticut time", pickDay:"Pick the day", pickTime:"Pick the time",
       loading:"Finding my open times…",
       noSlots:"I don't have open times on the calendar right now. Message me on WhatsApp and we'll set the time.",
-      emailLabel:"Your email (optional, so I can send you the invite)",
+      emailLabel:"Your email (optional, so I can send you the invite)", emailPh:"name@email.com",
       confirm:"Confirm my appointment", otherTime:"← Pick another time", saving:"Saving your appointment…",
       badEmail:"That email doesn't look right. Fix it or leave it blank.",
       okTitle:"Your appointment is confirmed!", okSub:"It's on my calendar. See you soon. — Jonathan",
