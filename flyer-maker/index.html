@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flyer Maker — Las Americas Real Estate</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--lime:#84c441;--lime2:#9ed458;--muted:rgba(255,255,255,.72);--line:rgba(255,255,255,.16);--panel:rgba(255,255,255,.06)}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;color:#fff;
+  background:radial-gradient(120% 60% at 50% 0%, rgba(132,196,65,.14) 0%, rgba(132,196,65,.04) 40%, rgba(0,0,0,0) 75%), #000;background-attachment:fixed}
+h1,h2,h3,p{margin:0}
+a{color:var(--lime2)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.6);position:sticky;top:0;z-index:5;backdrop-filter:blur(10px)}
+.top img{height:42px;width:auto}
+.top .t{font-weight:900;font-size:18px}
+.wrap{max-width:760px;margin:0 auto;padding:22px 16px 120px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:18px}
+.card h2{font-size:22px;font-weight:900;margin-bottom:6px}
+.card .sub{color:var(--muted);font-size:15px;margin-bottom:14px}
+.stepno{display:inline-block;background:var(--lime);color:#000;font-weight:900;border-radius:999px;width:28px;height:28px;line-height:28px;text-align:center;margin-right:8px;font-size:15px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:640px){ .types{grid-template-columns:1fr} }
+.type{all:unset;cursor:pointer;display:block;border:2px solid var(--line);border-radius:16px;padding:16px;background:rgba(0,0,0,.35);transition:border-color .15s}
+.type:hover{border-color:rgba(132,196,65,.6)}
+.type[aria-pressed="true"]{border-color:var(--lime);background:rgba(132,196,65,.12)}
+.type b{display:block;font-size:17px;font-weight:900;margin-bottom:4px}
+.type span{color:var(--muted);font-size:14px}
+.type:focus-visible{outline:3px solid var(--lime2);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+@media (max-width:640px){ .grid{grid-template-columns:1fr} }
+.grid .full{grid-column:1/-1}
+label.f{display:block}
+label.f > span{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
+label.f > span small{font-weight:500;color:var(--muted)}
+input[type=text],input[type=tel],input[type=number],input[type=password],select,textarea{width:100%;font:inherit;color:#fff;background:rgba(0,0,0,.45);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--lime)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:800;border-radius:14px;padding:12px 18px;text-align:center}
+.btn-lime{background:var(--lime);color:#000}
+.btn-lime:hover{background:var(--lime2)}
+.btn-ghost{border:1.5px solid var(--line);color:#fff}
+.btn-ghost:hover{border-color:var(--lime)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.btn:focus-visible{outline:3px solid var(--lime2);outline-offset:2px}
+.big{font-size:18px;padding:15px 22px;width:100%}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--lime);margin-top:1px}
+.hint{color:var(--muted);font-size:13px;margin-top:6px}
+.warn{color:#ffd166;font-size:14px;margin-top:8px}
+.err{color:#ff8a8a;font-weight:700;font-size:15px;margin-top:10px;min-height:1px}
+.ok{color:var(--lime2);font-weight:700}
+.photoBox{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start}
+@media (max-width:640px){ .photoBox{grid-template-columns:1fr} }
+.frame{width:200px;aspect-ratio:800/870;border-radius:18px;overflow:hidden;border:2px solid rgba(255,255,255,.28);background:#222;position:relative;touch-action:none;cursor:grab;margin:0 auto}
+.frame canvas{width:100%;height:100%;display:block}
+.frame .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;padding:12px;text-align:center}
+.propFrame{width:100%;max-width:420px;aspect-ratio:1280/760;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.28);background:#222;position:relative;touch-action:none;cursor:grab}
+.propFrame canvas{width:100%;height:100%;display:block}
+.propFrame .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--lime)}
+.ctl{margin-top:10px}
+.ctl > span{font-size:14px;font-weight:700}
+.factRow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px}
+@media (max-width:640px){ .factRow{grid-template-columns:1fr} }
+.preview{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+@media (max-width:760px){ .preview{grid-template-columns:1fr} }
+.phone{width:375px;max-width:100%;height:720px;border:10px solid #1b1b1b;border-radius:36px;overflow:hidden;background:#000;margin:0 auto}
+.phone iframe{width:375px;height:100%;border:0;display:block}
+.sharePic{width:100%;border-radius:12px;border:1px solid var(--line);display:block;background:#111;aspect-ratio:1200/630}
+.result{background:rgba(132,196,65,.12);border:1.5px solid var(--lime);border-radius:16px;padding:16px;margin-top:14px}
+.result .link{font-weight:900;font-size:17px;word-break:break-all}
+.gate{max-width:420px;margin:60px auto 0}
+[hidden]{display:none !important}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:sp .8s linear infinite}
+.btn-ghost .spin{border-color:rgba(255,255,255,.3);border-top-color:#fff}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chip{display:inline-block;font-size:12px;font-weight:800;background:rgba(132,196,65,.2);color:var(--lime2);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+#shot{position:fixed;left:-20000px;top:0;width:1200px;height:630px;border:0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img src="assets/las-americas-logo.png" alt="Las Americas Real Estate">
+  <div class="t">Flyer Maker</div>
+</header>
+
+<!-- password -->
+<div class="wrap" id="gateView" hidden>
+  <div class="card gate">
+    <h2>Team password</h2>
+    <p class="sub">Type the Las Americas team password to make flyers.</p>
+    <form id="gateForm">
+      <input type="password" id="pw" autocomplete="current-password" aria-label="Team password">
+      <p class="err" id="gateErr" role="alert"></p>
+      <button class="btn btn-lime big" type="submit" id="gateBtn" style="margin-top:12px">Open</button>
+    </form>
+  </div>
+</div>
+
+<main class="wrap" id="appView" hidden>
+  <p class="warn" id="notConnected" hidden>Publishing is not connected yet. You can build and preview a flyer; the Publish button turns on once it is set up.</p>
+
+  <!-- 1. which flyer -->
+  <section class="card">
+    <h2><span class="stepno">1</span>Which flyer?</h2>
+    <p class="sub">Pick one. It is the same design as the flyers we already use.</p>
+    <div class="types" role="group" aria-label="Flyer type">
+      <button type="button" class="type" data-type="buysell" aria-pressed="false"><b>Buy or sell</b><span>For anyone. They pick buy or sell and book with you.</span></button>
+      <button type="button" class="type" data-type="property" aria-pressed="false"><b>One property</b><span>A listing with its photo, price and a payment calculator.</span></button>
+      <button type="button" class="type" data-type="value" aria-pressed="false"><b>Home value</b><span>For one owner: their home's estimated value range.</span></button>
+    </div>
+  </section>
+
+  <!-- 2. you -->
+  <section class="card" id="youCard" hidden>
+    <h2><span class="stepno">2</span>You</h2>
+    <p class="sub">Your name, numbers and photo go on the flyer. <button type="button" class="btn btn-ghost" id="meJonathan" style="padding:6px 12px;font-size:14px;margin-left:4px">I'm Jonathan</button></p>
+    <div class="grid">
+      <label class="f"><span>Your full name</span><input type="text" id="aName" maxlength="60" placeholder="e.g. Maria Gonzalez" autocomplete="name"></label>
+      <label class="f"><span>Title</span><input type="text" id="aTitle" maxlength="40" value="REALTOR®"></label>
+      <label class="f"><span>Your cell phone</span><input type="tel" id="aPhone" maxlength="20" placeholder="(203) 555-1234" autocomplete="tel"></label>
+      <label class="f"><span>Your WhatsApp number <small>(if different)</small></span><input type="tel" id="aWa" maxlength="20" placeholder="Same as cell"></label>
+      <label class="f full"><span>Your line under your name <small>(English)</small></span><input type="text" id="aTagEn" maxlength="60" value="Creating Opportunities in Real Estate"></label>
+      <label class="f full esOnly"><span>Your line under your name <small>(Spanish)</small></span><input type="text" id="aTagEs" maxlength="60" value="Creando oportunidades en bienes raíces"></label>
+    </div>
+    <p class="hint" id="calNote"></p>
+
+    <div style="margin-top:16px">
+      <span style="font-weight:700;font-size:14px;display:block;margin-bottom:6px">Your headshot</span>
+      <div class="photoBox">
+        <div>
+          <div class="frame" id="headFrame"><canvas id="headCanvas" width="800" height="870"></canvas><div class="empty" id="headEmpty">No photo yet</div></div>
+        </div>
+        <div>
+          <label class="btn btn-lime" for="headFile">Upload your photo</label>
+          <input type="file" id="headFile" accept="image/*" hidden>
+          <p class="hint" id="headStatus">A clear photo of your face and shoulders works best. The app centers it and evens out the light.</p>
+          <div id="headCtl" hidden>
+            <div class="ctl"><span>Zoom</span><input type="range" id="headZoom" min="0.6" max="1.8" step="0.01" value="1"></div>
+            <p class="hint">Drag the photo to move it.</p>
+            <label class="check" style="margin-top:8px"><input type="checkbox" id="headLight" checked> Even out the light</label>
+            <button type="button" class="btn btn-ghost" id="headReset" style="margin-top:10px;padding:8px 14px;font-size:14px">Re-center</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3a. property -->
+  <section class="card" id="propCard" hidden>
+    <h2><span class="stepno">3</span>The property</h2>
+    <p class="sub">Only facts you have checked. Leave a box empty to leave it off.</p>
+    <div class="grid">
+      <label class="f full"><span>Address</span><input type="text" id="pAddr" maxlength="90" placeholder="1955 Seaview Ave, Bridgeport, CT 06607"></label>
+      <label class="f"><span>Price</span><input type="text" id="pPrice" inputmode="numeric" placeholder="790,000"></label>
+      <label class="f"><span>Property taxes per year</span><input type="text" id="pTax" inputmode="numeric" placeholder="9,427"></label>
+      <label class="f"><span>Headline <small>(English)</small></span><input type="text" id="pNameEn" maxlength="60" placeholder="Tire shop — business & property"></label>
+      <label class="f esOnly"><span>Headline <small>(Spanish)</small></span><input type="text" id="pNameEs" maxlength="60" placeholder="Taller de llantas — negocio y propiedad"></label>
+      <label class="f full"><span>Short description <small>(English)</small></span><textarea id="pBodyEn" maxlength="400"></textarea></label>
+      <label class="f full esOnly"><span>Short description <small>(Spanish)</small></span><textarea id="pBodyEs" maxlength="400"></textarea></label>
+      <label class="f"><span>Lot size <small>(sq ft)</small></span><input type="text" id="pLot" inputmode="numeric"></label>
+      <label class="f"><span>Building size <small>(sq ft)</small></span><input type="text" id="pBldg" inputmode="numeric"></label>
+      <label class="f"><span>Units</span><input type="number" id="pUnits" min="1" max="999"></label>
+      <label class="f"><span>Year built</span><input type="number" id="pYear" min="1700" max="2100"></label>
+      <label class="f"><span>Bedrooms</span><input type="number" id="pBeds" min="0" max="200"></label>
+      <label class="f"><span>Bathrooms</span><input type="text" id="pBaths" maxlength="6"></label>
+      <label class="f"><span>Zoning</span><input type="text" id="pZone" maxlength="20"></label>
+    </div>
+    <div style="margin-top:12px">
+      <span style="font-weight:700;font-size:14px">Other facts <small style="font-weight:500;color:var(--muted)">(short, like "Business in operation")</small></span>
+      <div id="extraFacts"></div>
+      <button type="button" class="btn btn-ghost" id="addFact" style="margin-top:8px;padding:8px 14px;font-size:14px">+ Add a fact</button>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <label class="f"><span>Calculator: down payment %</span><input type="number" id="pDown" min="0" max="80" value="20"></label>
+      <label class="f"><span>Calculator: interest rate %</span><input type="number" id="pRate" min="4" max="14" step="0.25" value="7"></label>
+      <label class="f"><span>Calculator: years</span><select id="pYears"><option>30</option><option>25</option><option>20</option><option>15</option></select></label>
+    </div>
+    <div style="margin-top:16px">
+      <span style="font-weight:700;font-size:14px;display:block;margin-bottom:6px">Property photo</span>
+      <div class="propFrame" id="propFrame"><canvas id="propCanvas" width="1280" height="760"></canvas><div class="empty" id="propEmpty">No photo yet</div></div>
+      <div class="row" style="margin-top:10px">
+        <label class="btn btn-lime" for="propFile">Upload the photo</label>
+        <input type="file" id="propFile" accept="image/*" hidden>
+        <span class="hint" id="propHint">Drag the photo to choose what shows. The photo is not changed otherwise.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3b. home value -->
+  <section class="card" id="valueCard" hidden>
+    <h2><span class="stepno">3</span>The home and the owner</h2>
+    <p class="sub">The owner does not have to type their name or phone; the page already knows them. Use facts from the town's assessor record.</p>
+    <div class="grid">
+      <label class="f"><span>Owner's first name <small>(shows on the page)</small></span><input type="text" id="vFirst" maxlength="40" placeholder="Raymond"></label>
+      <label class="f"><span>Owner's full name <small>(for the booking only)</small></span><input type="text" id="vName" maxlength="80"></label>
+      <label class="f"><span>Owner's phone <small>(for the booking only)</small></span><input type="tel" id="vPhone" maxlength="20" placeholder="(203) 555-1234"></label>
+      <label class="f"><span>Town</span><input type="text" id="vTown" maxlength="40" placeholder="Bridgeport"></label>
+      <label class="f"><span>The town calls itself</span><select id="vTownKind"><option value="city">City of …</option><option value="town">Town of …</option></select></label>
+      <label class="f full"><span>Full address</span><input type="text" id="vAddr" maxlength="90" placeholder="90 Lorraine St, Bridgeport, CT 06604"></label>
+      <label class="f"><span>Value range: low</span><input type="text" id="vLow" inputmode="numeric" placeholder="380,000"></label>
+      <label class="f"><span>Value range: high</span><input type="text" id="vHigh" inputmode="numeric" placeholder="400,000"></label>
+      <label class="f"><span>Type of home <small>(English)</small></span><input type="text" id="vTypeEn" maxlength="50" placeholder="Single-family · split-level"></label>
+      <label class="f esOnly"><span>Type of home <small>(Spanish)</small></span><input type="text" id="vTypeEs" maxlength="50" placeholder="Casa de una familia · split-level"></label>
+      <label class="f"><span>Bedrooms</span><input type="number" id="vBeds" min="0" max="50"></label>
+      <label class="f"><span>Bathrooms</span><input type="text" id="vBaths" maxlength="6"></label>
+      <label class="f"><span>Units <small>(multifamily)</small></span><input type="number" id="vUnits" min="1" max="999"></label>
+      <label class="f"><span>Living area <small>(sq ft)</small></span><input type="text" id="vLiving" inputmode="numeric"></label>
+      <label class="f"><span>Finished basement <small>(sq ft)</small></span><input type="text" id="vBsmt" inputmode="numeric"></label>
+      <label class="f"><span>Lot <small>(acres)</small></span><input type="text" id="vLot" inputmode="decimal" placeholder="0.11"></label>
+      <label class="f"><span>Year built</span><input type="number" id="vYear" min="1700" max="2100"></label>
+      <label class="f full"><span>"What's my best next move?" books</span>
+        <select id="vConsult"><option value="call">A phone call (20 minutes)</option><option value="office">An office meeting (45 minutes)</option></select></label>
+    </div>
+    <p class="hint">The page always says: this estimate does not consider the condition of the house; request an in-person inspection; it is not an appraisal. It never says the number can go up or down.</p>
+  </section>
+
+  <!-- 4. language + link -->
+  <section class="card" id="finishCard" hidden>
+    <h2><span class="stepno" id="lastNo">3</span>Language and link</h2>
+    <div class="grid">
+      <label class="f"><span>Language</span><select id="lang"><option value="both">Spanish and English (with a switch)</option><option value="en">English only</option></select></label>
+      <label class="f"><span>Link name</span><input type="text" id="folder" maxlength="60" placeholder="your-name"></label>
+    </div>
+    <p class="hint">The link will be <b id="linkShow">jonathanaquinorealtor.github.io/…/</b> <span id="linkState"></span></p>
+    <p class="err" id="formErr" role="alert"></p>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="btn btn-lime big" id="previewBtn">See the flyer</button>
+    </div>
+  </section>
+
+  <!-- 5. preview + publish -->
+  <section class="card" id="previewCard" hidden>
+    <h2>Check it</h2>
+    <p class="sub">This is exactly what people will see. Scroll inside the phone and try the buttons.</p>
+    <div class="preview">
+      <div class="phone"><iframe id="phoneFrame" title="Flyer preview"></iframe></div>
+      <div>
+        <p style="font-weight:800;margin-bottom:8px">The picture that shows in a text message</p>
+        <img class="sharePic" id="sharePic" alt="Link preview picture">
+        <p class="hint" id="shareStatus"></p>
+        <div style="margin-top:18px">
+          <button type="button" class="btn btn-lime big" id="publishBtn">Put it online</button>
+          <p class="err" id="pubErr" role="alert"></p>
+          <div class="result" id="result" hidden>
+            <p class="ok" id="resultTitle">Your flyer is online</p>
+            <p class="link" id="resultLink" style="margin-top:6px"></p>
+            <div class="row" style="margin-top:10px">
+              <button type="button" class="btn btn-lime" id="copyBtn">Copy the link</button>
+              <a class="btn btn-ghost" id="openBtn" target="_blank" rel="noopener">Open it</a>
+            </div>
+            <p class="hint" id="liveState" style="margin-top:10px"></p>
+            <p class="hint">Send the link by itself in the message, with no words around it, so the picture shows.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<iframe id="shot" title="" aria-hidden="true" tabindex="-1"></iframe>
+
+<script src="build.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
