@@ -84,6 +84,16 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 .btn-ghost .spin{border-color:rgba(255,255,255,.3);border-top-color:#fff}
 @keyframes sp{to{transform:rotate(360deg)}}
 .chip{display:inline-block;font-size:12px;font-weight:800;background:rgba(132,196,65,.2);color:var(--lime2);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.uiLang{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:2px}
+.uiLang button{all:unset;cursor:pointer;font-weight:800;font-size:13px;padding:5px 11px;border-radius:999px;color:var(--muted)}
+.uiLang button[aria-pressed="true"]{background:var(--lime);color:#000}
+.uiLang button:focus-visible{outline:3px solid var(--lime2);outline-offset:2px}
+.mine{display:grid;gap:10px;margin-top:12px}
+.mineItem{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.35)}
+.mineItem b{display:block;font-weight:800}
+.mineItem .when{color:var(--muted);font-size:13px}
+.mineItem .row{margin-top:8px}
+.mineItem .btn{padding:8px 12px;font-size:14px}
 #shot{position:fixed;left:-20000px;top:0;width:1200px;height:630px;border:0}
 </style>
 </head>
@@ -91,7 +101,12 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
 <header class="top">
   <img src="assets/las-americas-logo.png" alt="Las Americas Real Estate">
-  <div class="t">Flyer Maker</div>
+  <div class="row" style="gap:12px">
+    <div class="t">Flyer Maker</div>
+    <div class="uiLang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-ui="es" aria-pressed="true">Español</button><button type="button" data-ui="en" aria-pressed="false">English</button>
+    </div>
+  </div>
 </header>
 
 <!-- password -->
@@ -109,6 +124,18 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
 <main class="wrap" id="appView" hidden>
   <p class="warn" id="notConnected" hidden>Publishing is not connected yet. You can build and preview a flyer; the Publish button turns on once it is set up.</p>
+
+  <!-- your flyers -->
+  <section class="card" id="mineCard">
+    <h2>Your flyers</h2>
+    <p class="sub">Already made one? Find it here to copy its link or change it.</p>
+    <div class="row">
+      <input type="text" id="mineName" maxlength="60" placeholder="Your full name, as on your flyers" autocomplete="name" style="flex:1;min-width:210px">
+      <button type="button" class="btn btn-ghost" id="mineBtn">Show my flyers</button>
+    </div>
+    <p class="hint" id="mineState" role="status"></p>
+    <div class="mine" id="mineList"></div>
+  </section>
 
   <!-- 1. which flyer -->
   <section class="card">
@@ -227,9 +254,9 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
   <!-- 4. language + link -->
   <section class="card" id="finishCard" hidden>
-    <h2><span class="stepno" id="lastNo">3</span>Language and link</h2>
+    <h2><span class="stepno" id="lastNo">3</span>Flyer language and link</h2>
     <div class="grid">
-      <label class="f"><span>Language</span><select id="lang"><option value="both">Spanish and English (with a switch)</option><option value="en">English only</option></select></label>
+      <label class="f"><span>Flyer language</span><select id="lang"><option value="both">Spanish and English (with a switch)</option><option value="en">English only</option></select></label>
       <label class="f"><span>Link name</span><input type="text" id="folder" maxlength="60" placeholder="your-name"></label>
     </div>
     <p class="hint">The link will be <b id="linkShow">jonathanaquinorealtor.github.io/…/</b> <span id="linkState"></span></p>
@@ -260,7 +287,11 @@ input[type=range]{width:100%;accent-color:var(--lime)}
               <a class="btn btn-ghost" id="openBtn" target="_blank" rel="noopener">Open it</a>
             </div>
             <p class="hint" id="liveState" style="margin-top:10px"></p>
-            <p class="hint" id="sendTip" hidden>Send the link by itself in the message, with no words around it, so the picture shows.</p>
+            <div id="sendTip" hidden>
+              <p class="hint">Send the link by itself in the message, with no words around it, so the picture shows.</p>
+              <button type="button" class="btn btn-ghost" id="freshBtn" style="margin-top:10px;padding:8px 14px;font-size:14px">No picture showed? Copy a fresh link</button>
+              <p class="hint">Sent a link too soon and no picture showed? This gives the same flyer a fresh link, so the picture shows when you send it again.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -271,6 +302,7 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 <iframe id="shot" title="" aria-hidden="true" tabindex="-1"></iframe>
 
 <script src="build.js"></script>
+<script src="i18n-es.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

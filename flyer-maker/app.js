@@ -18,6 +18,33 @@ const H2I = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-ima
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap";
 
 const $ = (id) => document.getElementById(id);
+
+/* ---------------- the app screen in Spanish or English (Spanish first: most of the team) ---------------- */
+const ES = window.FM_ES || {};
+const EN_OF = {}; Object.keys(ES).forEach((k) => { EN_OF[ES[k]] = k; });
+const UI = { lang: localStorage.getItem("fmUi") === "en" ? "en" : "es" };
+function t(en) { return (en && UI.lang === "es" && ES[en]) || en; }
+function translatePage() {
+  document.documentElement.lang = UI.lang;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest("script,style,iframe,#mineList,#resultLink,#linkShow")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach((n) => {
+    if (n._en === undefined) { const k0 = n.nodeValue.trim(); n._en = EN_OF[k0] ? n.nodeValue.replace(k0, EN_OF[k0]) : n.nodeValue; }
+    const k = n._en.trim(); if (!k) return;
+    n.nodeValue = (UI.lang === "es" && ES[k]) ? n._en.replace(k, ES[k]) : n._en;
+  });
+  document.querySelectorAll("[placeholder]").forEach((el) => {
+    if (el.dataset.phEn === undefined) el.dataset.phEn = EN_OF[el.placeholder] || el.placeholder;
+    el.placeholder = t(el.dataset.phEn);
+  });
+  document.querySelectorAll("[data-ui]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ui === UI.lang ? "true" : "false"));
+}
+document.querySelectorAll("[data-ui]").forEach((b) => b.addEventListener("click", () => {
+  UI.lang = b.dataset.ui; localStorage.setItem("fmUi", UI.lang);
+  translatePage(); updateCalNote(); showLink(); renderMine();
+}));
+translatePage();
 const S = { type: null, folderTouched: false, password: sessionStorage.getItem("fmPw") || "", built: null, shareJpg: null };
 
 /* ---------------- password ---------------- */
@@ -34,14 +61,14 @@ else $("gateView").hidden = false;
 $("gateForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const pw = $("pw").value; $("gateErr").textContent = "";
-  if (!pw) { $("gateErr").textContent = "Type the password."; return; }
+  if (!pw) { $("gateErr").textContent = t("Type the password."); return; }
   $("gateBtn").innerHTML = '<span class="spin"></span>';
   try {
     const r = await callPublisher({ action: "check", password: pw });
     if (r.ok) { S.password = pw; sessionStorage.setItem("fmPw", pw); openApp(); }
-    else $("gateErr").textContent = r.msg || "Wrong password.";
-  } catch (err) { $("gateErr").textContent = "Could not check the password. Check your internet and try again."; }
-  $("gateBtn").textContent = "Open";
+    else $("gateErr").textContent = t(r.msg) || t("Wrong password.");
+  } catch (err) { $("gateErr").textContent = t("Could not check the password. Check your internet and try again."); }
+  $("gateBtn").textContent = t("Open");
 });
 
 /* ---------------- helpers ---------------- */
@@ -56,7 +83,7 @@ async function urlToDataUrl(url) {
   const b = await (await fetch(url)).blob();
   return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
 }
-function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Could not open that picture.")); i.src = src; }); }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(t("Could not open that picture."))); i.src = src; }); }
 function fileToImg(file) { return loadImg(URL.createObjectURL(file)); }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("load " + src)); document.head.appendChild(s); }); }
 
@@ -78,8 +105,8 @@ document.querySelectorAll(".type").forEach((b) => b.addEventListener("click", ()
 function isJonathan() { return val("aName").toLowerCase() === "jonathan aquino" && digits(val("aPhone")).slice(-10) === "4754194315"; }
 function updateCalNote() {
   $("calNote").textContent = isJonathan()
-    ? "Bookings from this flyer go straight onto your calendar."
-    : "Clients finish by sending you their answers on WhatsApp, and you set the time with them.";
+    ? t("Bookings from this flyer go straight onto your calendar.")
+    : t("Clients finish by sending you their answers on WhatsApp, and you set the time with them.");
 }
 ["aName", "aPhone"].forEach((id) => $(id).addEventListener("input", () => { updateCalNote(); suggestFolder(); }));
 $("aPhone").addEventListener("blur", () => { $("aPhone").value = fmtPhone($("aPhone").value); });
@@ -139,7 +166,7 @@ function makeLut(cv, face) {
   return [0, 1, 2].map((c) => { const t = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) t[v] = Math.round(255 * Math.pow(stretch(c, v) / 255, g)); return t; });
 }
 async function setHeadFile(file) {
-  $("headStatus").textContent = "Fixing your photo…";
+  $("headStatus").textContent = t("Fixing your photo…");
   try {
     const img = await fileToImg(file);
     const cv = normalize(img, 1600);
@@ -149,17 +176,17 @@ async function setHeadFile(file) {
     if (face) {
       const s = (FACE.w * HEAD_W) / face.w;
       head.base = { cx: face.x + face.w / 2 + (0.5 - FACE.cx) * HEAD_W / s, cy: face.y + face.h / 2 + (0.5 - FACE.cy) * HEAD_H / s, s };
-      $("headStatus").textContent = face.n > 1 ? "I found more than one face and centered the biggest. Drag to adjust if needed." : "Centered on your face. Drag or zoom if you want to adjust it.";
+      $("headStatus").textContent = face.n > 1 ? t("I found more than one face and centered the biggest. Drag to adjust if needed.") : t("Centered on your face. Drag or zoom if you want to adjust it.");
     } else {
       const s = Math.max(HEAD_W / cv.width, HEAD_H / cv.height);
       head.base = { cx: cv.width / 2, cy: Math.min(cv.height / 2, HEAD_H / s / 2 + cv.height * 0.05), s };
       $("headStatus").textContent = face === undefined
-        ? "The face finder did not load (check your internet), so I placed the photo in the middle. Drag and zoom to center your face."
-        : "I could not find a face in this photo. Drag and zoom to center it, or try a clearer photo.";
+        ? t("The face finder did not load (check your internet), so I placed the photo in the middle. Drag and zoom to center your face.")
+        : t("I could not find a face in this photo. Drag and zoom to center it, or try a clearer photo.");
     }
     head.lut = makeLut(cv, head.face);
     $("headCtl").hidden = false; $("headEmpty").hidden = true; drawHead();
-  } catch (err) { $("headStatus").textContent = err.message || "Could not open that picture."; }
+  } catch (err) { $("headStatus").textContent = err.message || t("Could not open that picture."); }
 }
 $("headFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) setHeadFile(f); e.target.value = ""; });
 $("headZoom").addEventListener("input", drawHead);
@@ -211,7 +238,7 @@ function drawProp() {
   const s = Math.max(1280 / W, 760 / H), dw = W * s, dh = H * s;
   ctx.drawImage(prop.img, (1280 - dw) * prop.ox, (760 - dh) * prop.oy, dw, dh);
   if (W * s < 1279 || H * s < 759) {} /* never happens: cover */
-  $("propHint").textContent = (prop.img.width < 1000) ? "This photo is small, so it may look soft. A bigger photo looks sharper." : "Drag the photo to choose what shows. The photo is not changed otherwise.";
+  $("propHint").textContent = (prop.img.width < 1000) ? t("This photo is small, so it may look soft. A bigger photo looks sharper.") : t("Drag the photo to choose what shows. The photo is not changed otherwise.");
   previewStale();
 }
 dragOn($("propFrame"), (dx, dy) => {
@@ -228,7 +255,7 @@ function addFact(en, es) {
   row.innerHTML = '<input type="text" maxlength="40" placeholder="English" class="fEn"><input type="text" maxlength="40" placeholder="Spanish" class="fEs esOnly"><button type="button" class="btn btn-ghost" style="padding:8px 12px" aria-label="Remove this fact">✕</button>';
   row.querySelector(".fEn").value = en || ""; row.querySelector(".fEs").value = es || "";
   row.querySelector("button").addEventListener("click", () => row.remove());
-  $("extraFacts").appendChild(row); applyLang();
+  $("extraFacts").appendChild(row); applyLang(); translatePage();
 }
 
 /* ---------------- language + link name ---------------- */
@@ -258,7 +285,7 @@ function showLink() {
       const r = await callPublisher({ action: "exists", folder: f, password: S.password });
       if (slug($("folder").value) !== f) return;
       if (!r.ok) return;
-      $("linkState").textContent = r.free ? "✓ free" : r.ours ? "— a flyer made here already uses this name (it will be updated)" : "— already used on the website, pick another name";
+      $("linkState").textContent = r.free ? t("✓ free") : r.ours ? t("— a flyer made here already uses this name (it will be updated)") : t("— already used on the website, pick another name");
       $("linkState").className = r.free ? "ok" : "warn";
     } catch (e) {}
   }, 500);
@@ -269,32 +296,32 @@ function collect() {
   const need = (cond, msg, id) => { if (!cond) { const e = new Error(msg); e.field = id; throw e; } };
   const both = $("lang").value === "both";
   const name = val("aName").replace(/\s+/g, " ");
-  need(S.type, "Pick which flyer first.");
-  need(name.split(" ").length >= 2, "Write your first and last name.", "aName");
-  need(digits(val("aPhone")).length >= 10, "Write your cell phone with area code.", "aPhone");
-  need(head.img, "Upload your headshot.", "headFile");
-  need(val("aTagEn"), "Write the line under your name in English.", "aTagEn");
-  if (both) need(val("aTagEs"), "Write the line under your name in Spanish.", "aTagEs");
+  need(S.type, t("Pick which flyer first."));
+  need(name.split(" ").length >= 2, t("Write your first and last name."), "aName");
+  need(digits(val("aPhone")).length >= 10, t("Write your cell phone with area code."), "aPhone");
+  need(head.img, t("Upload your headshot."), "headFile");
+  need(val("aTagEn"), t("Write the line under your name in English."), "aTagEn");
+  if (both) need(val("aTagEs"), t("Write the line under your name in Spanish."), "aTagEs");
   const folder = slug($("folder").value);
-  need(/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(folder), "Write a link name (letters, numbers and dashes).", "folder");
+  need(/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(folder), t("Write a link name (letters, numbers and dashes)."), "folder");
   const parts = name.split(" ");
   const cfg = {
     type: S.type, lang: $("lang").value, folder, today: new Date().toISOString(),
-    rating: RATING, areaEn: AREA.en, areaEs: AREA.es,
+    rating: RATING, areaEn: AREA.en, areaEs: AREA.es, leadUrl: PUBLISHER,
     agent: { name, first: parts[0], last: parts.slice(1).join(" "), title: val("aTitle") || "REALTOR®",
       phone: fmtPhone(val("aPhone")), tel: "+" + intl(val("aPhone")), wa: intl(val("aWa") || val("aPhone")),
       taglineEn: val("aTagEn"), taglineEs: val("aTagEs") || val("aTagEn"), calendar: isJonathan() }
   };
   if (S.type === "property") {
-    need(val("pAddr"), "Write the property address.", "pAddr");
-    need(numOf(val("pPrice")), "Write the price.", "pPrice");
-    need(numOf(val("pTax")) !== null, "Write the property taxes per year (the calculator needs them).", "pTax");
-    need(val("pNameEn"), "Write the headline in English.", "pNameEn");
-    need(val("pBodyEn"), "Write the short description in English.", "pBodyEn");
-    if (both) { need(val("pNameEs"), "Write the headline in Spanish.", "pNameEs"); need(val("pBodyEs"), "Write the short description in Spanish.", "pBodyEs"); }
-    need(prop.img, "Upload the property photo.", "propFile");
+    need(val("pAddr"), t("Write the property address."), "pAddr");
+    need(numOf(val("pPrice")), t("Write the price."), "pPrice");
+    need(numOf(val("pTax")) !== null, t("Write the property taxes per year (the calculator needs them)."), "pTax");
+    need(val("pNameEn"), t("Write the headline in English."), "pNameEn");
+    need(val("pBodyEn"), t("Write the short description in English."), "pBodyEn");
+    if (both) { need(val("pNameEs"), t("Write the headline in Spanish."), "pNameEs"); need(val("pBodyEs"), t("Write the short description in Spanish."), "pBodyEs"); }
+    need(prop.img, t("Upload the property photo."), "propFile");
     const extra = [...document.querySelectorAll("#extraFacts .factRow")].map((r) => ({ en: r.querySelector(".fEn").value.trim(), es: both ? r.querySelector(".fEs").value.trim() : "" })).filter((x) => x.en || x.es);
-    if (both) extra.forEach((x) => need(x.en && x.es, "Each extra fact needs English and Spanish.", "addFact"));
+    if (both) extra.forEach((x) => need(x.en && x.es, t("Each extra fact needs English and Spanish."), "addFact"));
     cfg.property = { address: val("pAddr"), price: numOf(val("pPrice")), taxes: numOf(val("pTax")),
       nameEn: val("pNameEn"), nameEs: val("pNameEs"), bodyEn: val("pBodyEn"), bodyEs: val("pBodyEs"),
       lot: numOf(val("pLot")), bldg: numOf(val("pBldg")), units: val("pUnits"), beds: val("pBeds"), baths: val("pBaths"),
@@ -303,15 +330,15 @@ function collect() {
       rate: Math.min(14, Math.max(4, Math.round((numOf(val("pRate")) ?? 7) * 4) / 4)), years: Number($("pYears").value), ogLine: "" };
   }
   if (S.type === "value") {
-    need(val("vFirst"), "Write the owner's first name.", "vFirst");
-    need(val("vName"), "Write the owner's full name (it goes on the booking).", "vName");
-    need(digits(val("vPhone")).length >= 10, "Write the owner's phone with area code (it goes on the booking).", "vPhone");
-    need(val("vTown"), "Write the town.", "vTown");
-    need(val("vAddr").includes(","), "Write the full address, like: 90 Lorraine St, Bridgeport, CT 06604", "vAddr");
+    need(val("vFirst"), t("Write the owner's first name."), "vFirst");
+    need(val("vName"), t("Write the owner's full name (it goes on the booking)."), "vName");
+    need(digits(val("vPhone")).length >= 10, t("Write the owner's phone with area code (it goes on the booking)."), "vPhone");
+    need(val("vTown"), t("Write the town."), "vTown");
+    need(val("vAddr").includes(","), t("Write the full address, like: 90 Lorraine St, Bridgeport, CT 06604"), "vAddr");
     const lo = numOf(val("vLow")), hi = numOf(val("vHigh"));
-    need(lo && hi && lo < hi, "Write the value range: the low number, then the high number.", "vLow");
-    need(val("vTypeEn"), "Write the type of home in English.", "vTypeEn");
-    if (both) need(val("vTypeEs"), "Write the type of home in Spanish.", "vTypeEs");
+    need(lo && hi && lo < hi, t("Write the value range: the low number, then the high number."), "vLow");
+    need(val("vTypeEn"), t("Write the type of home in English."), "vTypeEn");
+    if (both) need(val("vTypeEs"), t("Write the type of home in Spanish."), "vTypeEs");
     cfg.value = { ownerFirst: val("vFirst"), ownerName: val("vName"), ownerPhone: fmtPhone(val("vPhone")),
       address: val("vAddr"), street: val("vAddr").split(",")[0].trim(), town: val("vTown"), townKind: $("vTownKind").value,
       low: lo, high: hi, homeTypeEn: val("vTypeEn"), homeTypeEs: val("vTypeEs"),
@@ -319,6 +346,15 @@ function collect() {
       lotAcres: val("vLot"), year: val("vYear"), consult: $("vConsult").value };
   }
   return cfg;
+}
+function formSnap() {
+  const values = {};
+  document.querySelectorAll("#youCard [id], #propCard [id], #valueCard [id], #finishCard [id]").forEach((el) => {
+    if (!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.type === "file" || el.type === "range" || el.type === "checkbox") return;
+    values[el.id] = el.value;
+  });
+  const facts = [...document.querySelectorAll("#extraFacts .factRow")].map((r) => [r.querySelector(".fEn").value, r.querySelector(".fEs").value]);
+  return { v: 1, type: S.type, values, facts };
 }
 function titleOf(cfg) {
   if (cfg.type === "buysell") return "Buy or sell — " + cfg.agent.name;
@@ -345,7 +381,10 @@ function withAssets(html, assets) {
 async function buildAll() {
   const cfg = collect();
   const css = await getCss();
-  const html = window.FlyerBuild.build(cfg, css);
+  let html = window.FlyerBuild.build(cfg, css);
+  /* the form itself rides inside the page (not shown), so "Change it" can open it again later */
+  const at = html.lastIndexOf("</body>");
+  if (at > 0) html = html.slice(0, at) + '<script type="application/json" id="flyerForm">' + JSON.stringify(formSnap()).replace(/</g, "\\u003c") + "</script>\n" + html.slice(at);
   const headJpg = $("headCanvas").toDataURL("image/jpeg", 0.9);
   const logo = await urlToDataUrl("assets/las-americas-logo.png");
   const assets = { "headshot.jpg": headJpg, "las-americas-logo.png": logo };
@@ -387,9 +426,9 @@ async function doPreview(scroll) {
   let b;
   try { b = await buildAll(); }
   catch (err) {
-    const msg = err.message || "Something is missing.";
+    const msg = err.message || t("Something is missing.");
     $("formErr").textContent = msg;
-    if (!$("previewCard").hidden) $("shareStatus").textContent = "Not updated yet: " + msg;
+    if (!$("previewCard").hidden) $("shareStatus").textContent = t("Not updated yet:") + " " + msg;
     if (scroll && err.field) { const el = $(err.field); el.scrollIntoView({ behavior: "smooth", block: "center" }); if (el.focus) setTimeout(() => el.focus(), 300); }
     return;
   }
@@ -401,19 +440,19 @@ async function doPreview(scroll) {
   $("phoneFrame").onload = () => { try { if (y) $("phoneFrame").contentWindow.scrollTo(0, y); } catch (e) {} };
   $("phoneFrame").srcdoc = withAssets(b.html, b.assets);
   if (scroll) $("previewCard").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("shareStatus").textContent = wasHidden ? "Making the picture…" : "Updating the picture…";
+  $("shareStatus").textContent = wasHidden ? t("Making the picture…") : t("Updating the picture…");
   let jpg = null;
   try { jpg = await makeSharePic(withAssets(b.html, b.assets)); }
   catch (err) { console.warn(err); }
   if (my !== buildNo) return;
   if (jpg) { S.shareJpg = jpg; $("sharePic").src = jpg; $("shareStatus").textContent = ""; }
-  else $("shareStatus").textContent = "I could not make the picture (check your internet and press See the flyer again).";
+  else $("shareStatus").textContent = t("I could not make the picture (check your internet and press See the flyer again).");
   $("publishBtn").disabled = !PUBLISHER || !S.shareJpg;
 }
 function previewStale() {
   if ($("previewCard").hidden) return;
   liveNo++; S.shareJpg = null; $("publishBtn").disabled = true; $("result").hidden = true;
-  $("shareStatus").textContent = "Updating the preview…";
+  $("shareStatus").textContent = t("Updating the preview…");
   clearTimeout(changeTimer); changeTimer = setTimeout(() => showPreview(false), 900);
 }
 $("appView").addEventListener("input", previewStale);
@@ -424,31 +463,32 @@ $("previewBtn").addEventListener("click", () => { clearTimeout(changeTimer); sho
 $("publishBtn").addEventListener("click", async () => {
   const b = S.built; if (!b || !S.shareJpg) return;
   $("pubErr").textContent = "";
-  $("publishBtn").innerHTML = '<span class="spin"></span> Putting it online…'; $("publishBtn").disabled = true;
+  $("publishBtn").innerHTML = '<span class="spin"></span> ' + t("Putting it online…"); $("publishBtn").disabled = true;
   try {
     const ex = await callPublisher({ action: "exists", folder: b.cfg.folder, password: S.password });
-    if (!ex.ok) throw new Error(ex.msg || "Could not check the link name.");
-    if (!ex.free && !ex.ours) throw new Error("That link name is already used on the website. Change the link name and press See the flyer again.");
-    if (!ex.free && ex.ours && !confirm("A flyer with the link name \"" + b.cfg.folder + "\" already exists. Replace it with this one?")) throw new Error("Not published. Change the link name to keep both.");
+    if (!ex.ok) throw new Error(t(ex.msg) || t("Could not check the link name."));
+    if (!ex.free && !ex.ours) throw new Error(t("That link name is already used on the website. Change the link name and press See the flyer again."));
+    if (!ex.free && ex.ours && !confirm(t("A flyer with the link name \"{f}\" already exists. Replace it with this one?").replace("{f}", b.cfg.folder))) throw new Error(t("Not published. Change the link name to keep both."));
     const files = [{ path: "index.html", b64: btoa(unescape(encodeURIComponent(b.html))) }];
     files.push({ path: "assets/headshot.jpg", b64: b.assets["headshot.jpg"].split(",")[1] });
     files.push({ path: "assets/las-americas-logo.png", b64: b.assets["las-americas-logo.png"].split(",")[1] });
     files.push({ path: "assets/share-preview.jpg", b64: S.shareJpg.split(",")[1] });
     if (b.assets["property.jpg"]) files.push({ path: "assets/property.jpg", b64: b.assets["property.jpg"].split(",")[1] });
     const r = await callPublisher({ action: "publish", password: S.password, folder: b.cfg.folder, title: titleOf(b.cfg), by: b.cfg.agent.name, update: !ex.free, files });
-    if (!r.ok) throw new Error(r.msg || "It did not go online.");
+    if (!r.ok) throw new Error(t(r.msg) || t("It did not go online."));
     $("result").hidden = false; $("shareRow").hidden = true; $("sendTip").hidden = true;
-    $("resultTitle").textContent = r.updated ? "Your flyer is updated" : "Your flyer is online";
+    $("resultTitle").textContent = r.updated ? t("Your flyer is updated") : t("Your flyer is online");
     $("resultLink").textContent = r.url; $("openBtn").href = r.url;
     waitLive(r.url, b.html);
+    localStorage.setItem("fmName", b.cfg.agent.name); if (!val("mineName")) $("mineName").value = b.cfg.agent.name;
   } catch (err) {
-    $("pubErr").textContent = err.message || "It did not go online. Try again.";
+    $("pubErr").textContent = err.message || t("It did not go online. Try again.");
     if (/password/i.test(err.message || "")) { sessionStorage.removeItem("fmPw"); }
   }
-  $("publishBtn").textContent = "Put it online"; $("publishBtn").disabled = false;
+  $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = false;
 });
 $("copyBtn").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("resultLink").textContent); $("copyBtn").textContent = "Copied ✓"; setTimeout(() => { $("copyBtn").textContent = "Copy the link"; }, 2000); } catch (e) {}
+  try { await navigator.clipboard.writeText($("resultLink").textContent); $("copyBtn").textContent = t("Copied ✓"); setTimeout(() => { $("copyBtn").textContent = t("Copy the link"); }, 2000); } catch (e) {}
 });
 /* The Copy button only appears once the website shows THIS version of the page and its picture.
    A link sent before that makes WhatsApp/Messages remember "no preview" for it. */
@@ -456,7 +496,7 @@ let liveNo = 0;
 async function waitLive(url, html) {
   const my = ++liveNo;
   $("shareRow").hidden = true; $("sendTip").hidden = true;
-  $("liveState").textContent = "Putting it on the website. This takes about a minute. The Copy button shows up when it is ready.";
+  $("liveState").textContent = t("Putting it on the website. This takes about a minute. The Copy button shows up when it is ready.");
   const img = url + "assets/share-preview.jpg";
   for (let i = 0; i < 48; i++) {
     try {
@@ -466,7 +506,7 @@ async function waitLive(url, html) {
         const q = await fetch(img + "?t=" + Date.now(), { cache: "no-store" });
         if (q.ok && my === liveNo) {
           $("shareRow").hidden = false; $("sendTip").hidden = false;
-          $("liveState").textContent = "✓ It is live, with its picture. You can send it now.";
+          $("liveState").textContent = t("✓ It is live, with its picture. You can send it now.");
           return;
         }
       }
@@ -475,8 +515,94 @@ async function waitLive(url, html) {
     if (my !== liveNo) return;
   }
   $("shareRow").hidden = false; $("sendTip").hidden = false;
-  $("liveState").textContent = "The website is slow today. Press Open it first: only send the link once it opens and shows the new version.";
+  $("liveState").textContent = t("The website is slow today. Press Open it first: only send the link once it opens and shows the new version.");
+}
+
+/* ---------------- fresh link: same flyer, a link the message apps have not seen yet ---------------- */
+function freshLink(url) { return url + "?v=" + Date.now().toString(36).slice(-5); }
+async function copyWithFlash(btn, text, label) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = t("Copied ✓"); setTimeout(() => { btn.textContent = t(label); }, 2000); } catch (e) {}
+}
+$("freshBtn").addEventListener("click", () => copyWithFlash($("freshBtn"), freshLink($("resultLink").textContent), "No picture showed? Copy a fresh link"));
+
+/* ---------------- your flyers: find them, copy the link, or change one ---------------- */
+let mineFlyers = null;
+$("mineName").value = localStorage.getItem("fmName") || "";
+$("mineBtn").addEventListener("click", showMine);
+$("mineName").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); showMine(); } });
+async function showMine() {
+  const name = val("mineName").replace(/\s+/g, " ");
+  mineFlyers = null; $("mineList").textContent = "";
+  if (name.split(" ").length < 2) { $("mineState").textContent = t("Write your first and last name, as on your flyers."); return; }
+  localStorage.setItem("fmName", name);
+  $("mineState").textContent = t("Looking…");
+  try {
+    const r = await callPublisher({ action: "list", by: name, password: S.password });
+    if (!r.ok) { $("mineState").textContent = t(r.msg) || t("Could not get your flyers. Check your internet and try again."); return; }
+    mineFlyers = r.flyers || [];
+    $("mineState").textContent = mineFlyers.length ? "" : t("No flyers made with this app under that name yet.");
+    renderMine();
+  } catch (e) { $("mineState").textContent = t("Could not get your flyers. Check your internet and try again."); }
+}
+function renderMine() {
+  const box = $("mineList"); box.textContent = "";
+  if (!mineFlyers) return;
+  mineFlyers.forEach((f) => {
+    const url = SITE + f.folder + "/";
+    const item = document.createElement("div"); item.className = "mineItem";
+    const title = document.createElement("b");
+    const parts = String(f.title || f.folder).split(" — ");
+    title.textContent = parts.length > 1 ? t(parts[0]) + " — " + parts.slice(1).join(" — ") : parts[0];
+    const when = document.createElement("span"); when.className = "when";
+    const d = new Date(f.at);
+    when.textContent = t("Made") + " " + (isNaN(d) ? "" : d.toLocaleDateString(UI.lang === "es" ? "es-US" : "en-US", { month: "long", day: "numeric", year: "numeric" })) + " · " + url.replace("https://", "");
+    const row = document.createElement("div"); row.className = "row";
+    const open = document.createElement("a"); open.className = "btn btn-ghost"; open.href = url; open.target = "_blank"; open.rel = "noopener"; open.textContent = t("Open it");
+    const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-lime"; copy.textContent = t("Copy link");
+    copy.addEventListener("click", () => copyWithFlash(copy, url, "Copy link"));
+    const change = document.createElement("button"); change.type = "button"; change.className = "btn btn-ghost"; change.textContent = t("Change it");
+    change.addEventListener("click", () => loadFlyer(f.folder));
+    const fresh = document.createElement("button"); fresh.type = "button"; fresh.className = "btn btn-ghost"; fresh.textContent = t("No picture? Fresh link");
+    fresh.addEventListener("click", () => copyWithFlash(fresh, freshLink(url), "No picture? Fresh link"));
+    row.append(open, copy, change, fresh);
+    item.append(title, when, row); box.appendChild(item);
+  });
+}
+async function getBlob(url) {
+  const r = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("http " + r.status);
+  return r.blob();
+}
+async function loadFlyer(folder) {
+  $("mineState").textContent = t("Opening your flyer…");
+  try {
+    const base = SITE + folder + "/";
+    const html = await (await getBlob(base)).text();
+    const m = html.match(/<script type="application\/json" id="flyerForm">([\s\S]*?)<\/script>/);
+    if (!m) { $("mineState").textContent = t("This flyer was made before changes were possible. Make it again with the same link name to replace it."); return; }
+    const snap = JSON.parse(m[1]);
+    const typeBtn = document.querySelector('.type[data-type="' + snap.type + '"]');
+    if (!typeBtn) throw new Error("type");
+    typeBtn.click();
+    Object.entries(snap.values || {}).forEach(([id, v]) => { const el = $(id); if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== "file") el.value = v; });
+    $("extraFacts").textContent = ""; (snap.facts || []).forEach(([en, es]) => addFact(en, es));
+    S.folderTouched = true; $("folder").value = folder;
+    /* the photos come back exactly as they were published */
+    const img = await fileToImg(await getBlob(base + "assets/headshot.jpg"));
+    head.img = img; head.lut = null; head.face = null; head.exact = true;
+    head.base = { cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, s: HEAD_W / img.naturalWidth };
+    head.dx = 0; head.dy = 0; $("headZoom").value = 1; $("headLight").checked = false;
+    $("headStatus").textContent = t("Your photo from this flyer.");
+    $("headCtl").hidden = false; $("headEmpty").hidden = true;
+    if (snap.type === "property") {
+      prop.img = normalize(await fileToImg(await getBlob(base + "assets/property.jpg")), 2400); prop.ox = 0.5; prop.oy = 0.5;
+      $("propEmpty").hidden = true; drawProp();
+    }
+    applyLang(); updateCalNote(); showLink(); drawHead();
+    $("mineState").textContent = t("Your flyer is open below. Change what you need, then press See the flyer.");
+    $("youCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { console.warn(e); $("mineState").textContent = t("Could not open that flyer. Check your internet and try again."); }
 }
 
 /* for testing */
-window.FM = { head, prop, collect, buildAll, makeSharePic, findFace, normalize, loadImg, FACE, S, waitLive };
+window.FM = { head, prop, collect, buildAll, makeSharePic, findFace, normalize, loadImg, FACE, S, waitLive, loadFlyer, formSnap, t, UI };
