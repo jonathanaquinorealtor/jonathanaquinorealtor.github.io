@@ -124,7 +124,7 @@ input[type=range]{width:100%;accent-color:var(--lime)}
   <!-- 2. you -->
   <section class="card" id="youCard" hidden>
     <h2><span class="stepno">2</span>You</h2>
-    <p class="sub">Your name, numbers and photo go on the flyer. <button type="button" class="btn btn-ghost" id="meJonathan" style="padding:6px 12px;font-size:14px;margin-left:4px">I'm Jonathan</button></p>
+    <p class="sub">Your name, numbers and photo go on the flyer.</p>
     <div class="grid">
       <label class="f"><span>Your full name</span><input type="text" id="aName" maxlength="60" placeholder="e.g. Maria Gonzalez" autocomplete="name"></label>
       <label class="f"><span>Title</span><input type="text" id="aTitle" maxlength="40" value="REALTOR®"></label>
@@ -255,12 +255,12 @@ input[type=range]{width:100%;accent-color:var(--lime)}
           <div class="result" id="result" hidden>
             <p class="ok" id="resultTitle">Your flyer is online</p>
             <p class="link" id="resultLink" style="margin-top:6px"></p>
-            <div class="row" style="margin-top:10px">
+            <div class="row" id="shareRow" style="margin-top:10px" hidden>
               <button type="button" class="btn btn-lime" id="copyBtn">Copy the link</button>
               <a class="btn btn-ghost" id="openBtn" target="_blank" rel="noopener">Open it</a>
             </div>
             <p class="hint" id="liveState" style="margin-top:10px"></p>
-            <p class="hint">Send the link by itself in the message, with no words around it, so the picture shows.</p>
+            <p class="hint" id="sendTip" hidden>Send the link by itself in the message, with no words around it, so the picture shows.</p>
           </div>
         </div>
       </div>

@@ -7,10 +7,8 @@ const PUBLISHER = "https://script.google.com/macros/s/AKfycbzbVPU6L1bTu2Qqjffm7z
 const SITE = "https://jonathanaquinorealtor.github.io/";
 const RATING = { stars: "4.8", count: "84" };           /* Las Americas on Google, checked 2026-12-10 */
 const AREA = { en: "All of Connecticut", es: "Todo Connecticut" };
-const JONATHAN = { name: "Jonathan Aquino", title: "REALTOR®", phone: "(475) 419-4315",
-  tagEn: "Creating Opportunities in Real Estate", tagEs: "Creando oportunidades en bienes raíces", photo: "assets/jonathan-headshot.jpg" };
 
-/* Where the face sits in the finished headshot (measured on Jonathan's approved photo). */
+/* Where the face sits in the finished headshot (measured on the approved team headshot). */
 const HEAD_W = 800, HEAD_H = 870;
 const FACE = { w: 0.391, cx: 0.5, cy: 0.505 };   /* face width / photo width, face center x and y as share of the photo */
 
@@ -76,27 +74,16 @@ document.querySelectorAll(".type").forEach((b) => b.addEventListener("click", ()
 }));
 
 /* ---------------- 2. the agent ---------------- */
+/* his own flyers use his booking calendar; everyone else finishes on WhatsApp (his decision 2026-12-10) */
 function isJonathan() { return val("aName").toLowerCase() === "jonathan aquino" && digits(val("aPhone")).slice(-10) === "4754194315"; }
 function updateCalNote() {
   $("calNote").textContent = isJonathan()
-    ? "Bookings from this flyer go straight onto Jonathan's calendar."
+    ? "Bookings from this flyer go straight onto your calendar."
     : "Clients finish by sending you their answers on WhatsApp, and you set the time with them.";
 }
 ["aName", "aPhone"].forEach((id) => $(id).addEventListener("input", () => { updateCalNote(); suggestFolder(); }));
 $("aPhone").addEventListener("blur", () => { $("aPhone").value = fmtPhone($("aPhone").value); });
 $("aWa").addEventListener("blur", () => { if (val("aWa")) $("aWa").value = fmtPhone($("aWa").value); });
-$("meJonathan").addEventListener("click", async () => {
-  $("aName").value = JONATHAN.name; $("aTitle").value = JONATHAN.title; $("aPhone").value = JONATHAN.phone; $("aWa").value = "";
-  $("aTagEn").value = JONATHAN.tagEn; $("aTagEs").value = JONATHAN.tagEs;
-  updateCalNote(); suggestFolder();
-  /* his photo is already the approved crop: use it as it is */
-  const img = await loadImg(JONATHAN.photo);
-  head.img = img; head.lut = null; head.face = null; head.exact = true;
-  head.base = { cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, s: HEAD_W / img.naturalWidth };
-  head.dx = 0; head.dy = 0; $("headZoom").value = 1; $("headLight").checked = false;
-  $("headStatus").textContent = "Jonathan's approved headshot.";
-  $("headCtl").hidden = false; $("headEmpty").hidden = true; drawHead();
-});
 updateCalNote();
 
 /* ---------------- headshot cleanup ---------------- */
@@ -200,7 +187,7 @@ function drawHead() {
     for (let i = 0; i < d.length; i += 4) { d[i] = L[0][d[i]]; d[i + 1] = L[1][d[i + 1]]; d[i + 2] = L[2][d[i + 2]]; }
     ctx.putImageData(im, 0, 0);
   }
-  S.built = null;
+  previewStale();
 }
 function dragOn(el, onMove) {
   let last = null;
@@ -225,7 +212,7 @@ function drawProp() {
   ctx.drawImage(prop.img, (1280 - dw) * prop.ox, (760 - dh) * prop.oy, dw, dh);
   if (W * s < 1279 || H * s < 759) {} /* never happens: cover */
   $("propHint").textContent = (prop.img.width < 1000) ? "This photo is small, so it may look soft. A bigger photo looks sharper." : "Drag the photo to choose what shows. The photo is not changed otherwise.";
-  S.built = null;
+  previewStale();
 }
 dragOn($("propFrame"), (dx, dy) => {
   if (!prop.img) return;
@@ -246,7 +233,7 @@ function addFact(en, es) {
 
 /* ---------------- language + link name ---------------- */
 function applyLang() { const en = $("lang").value === "en"; document.querySelectorAll(".esOnly").forEach((el) => { el.hidden = en; }); }
-$("lang").addEventListener("change", () => { applyLang(); S.built = null; });
+$("lang").addEventListener("change", applyLang);
 applyLang();
 function suggestFolder() {
   if (S.folderTouched) return showLink();
@@ -384,31 +371,54 @@ async function makeSharePic(html) {
   await w.htmlToImage.toJpeg(doc.documentElement, opts);        /* first pass warms up the pictures */
   return w.htmlToImage.toJpeg(doc.documentElement, opts);
 }
-$("previewBtn").addEventListener("click", async () => {
+/* The preview always follows the form: any change (a word, the photo, a drag, the language) rebuilds it a moment later.
+   Publish stays off until the preview and its picture match what is on the form. */
+let building = false, again = false, changeTimer = null, buildNo = 0;
+async function showPreview(scroll) {
+  if (building) { again = true; return; }
+  building = true;
+  try { await doPreview(scroll); } finally { building = false; }
+  if (again) { again = false; showPreview(false); }
+}
+async function doPreview(scroll) {
+  const my = ++buildNo;
   $("formErr").textContent = "";
+  $("publishBtn").disabled = true; S.shareJpg = null;
   let b;
   try { b = await buildAll(); }
   catch (err) {
-    $("formErr").textContent = err.message || "Something is missing.";
-    if (err.field) { const el = $(err.field); el.scrollIntoView({ behavior: "smooth", block: "center" }); if (el.focus) setTimeout(() => el.focus(), 300); }
+    const msg = err.message || "Something is missing.";
+    $("formErr").textContent = msg;
+    if (!$("previewCard").hidden) $("shareStatus").textContent = "Not updated yet: " + msg;
+    if (scroll && err.field) { const el = $(err.field); el.scrollIntoView({ behavior: "smooth", block: "center" }); if (el.focus) setTimeout(() => el.focus(), 300); }
     return;
   }
-  S.built = b; S.shareJpg = null;
+  S.built = b;
+  const wasHidden = $("previewCard").hidden;
   $("previewCard").hidden = false; $("result").hidden = true; $("pubErr").textContent = "";
+  /* keep the phone scrolled where they were looking */
+  let y = 0; try { y = wasHidden ? 0 : $("phoneFrame").contentWindow.scrollY; } catch (e) {}
+  $("phoneFrame").onload = () => { try { if (y) $("phoneFrame").contentWindow.scrollTo(0, y); } catch (e) {} };
   $("phoneFrame").srcdoc = withAssets(b.html, b.assets);
-  $("previewCard").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("sharePic").removeAttribute("src"); $("shareStatus").textContent = "Making the picture…";
-  $("publishBtn").disabled = true;
-  try {
-    S.shareJpg = await makeSharePic(withAssets(b.html, b.assets));
-    if (S.built !== b) return;
-    $("sharePic").src = S.shareJpg; $("shareStatus").textContent = "";
-  } catch (err) {
-    console.warn(err);
-    $("shareStatus").textContent = "I could not make the picture (check your internet and press See the flyer again).";
-  }
+  if (scroll) $("previewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("shareStatus").textContent = wasHidden ? "Making the picture…" : "Updating the picture…";
+  let jpg = null;
+  try { jpg = await makeSharePic(withAssets(b.html, b.assets)); }
+  catch (err) { console.warn(err); }
+  if (my !== buildNo) return;
+  if (jpg) { S.shareJpg = jpg; $("sharePic").src = jpg; $("shareStatus").textContent = ""; }
+  else $("shareStatus").textContent = "I could not make the picture (check your internet and press See the flyer again).";
   $("publishBtn").disabled = !PUBLISHER || !S.shareJpg;
-});
+}
+function previewStale() {
+  if ($("previewCard").hidden) return;
+  liveNo++; S.shareJpg = null; $("publishBtn").disabled = true; $("result").hidden = true;
+  $("shareStatus").textContent = "Updating the preview…";
+  clearTimeout(changeTimer); changeTimer = setTimeout(() => showPreview(false), 900);
+}
+$("appView").addEventListener("input", previewStale);
+$("appView").addEventListener("change", previewStale);
+$("previewBtn").addEventListener("click", () => { clearTimeout(changeTimer); showPreview(true); });
 
 /* ---------------- publish ---------------- */
 $("publishBtn").addEventListener("click", async () => {
@@ -427,10 +437,10 @@ $("publishBtn").addEventListener("click", async () => {
     if (b.assets["property.jpg"]) files.push({ path: "assets/property.jpg", b64: b.assets["property.jpg"].split(",")[1] });
     const r = await callPublisher({ action: "publish", password: S.password, folder: b.cfg.folder, title: titleOf(b.cfg), by: b.cfg.agent.name, update: !ex.free, files });
     if (!r.ok) throw new Error(r.msg || "It did not go online.");
-    $("result").hidden = false;
+    $("result").hidden = false; $("shareRow").hidden = true; $("sendTip").hidden = true;
     $("resultTitle").textContent = r.updated ? "Your flyer is updated" : "Your flyer is online";
     $("resultLink").textContent = r.url; $("openBtn").href = r.url;
-    waitLive(r.url);
+    waitLive(r.url, b.html);
   } catch (err) {
     $("pubErr").textContent = err.message || "It did not go online. Try again.";
     if (/password/i.test(err.message || "")) { sessionStorage.removeItem("fmPw"); }
@@ -440,14 +450,33 @@ $("publishBtn").addEventListener("click", async () => {
 $("copyBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("resultLink").textContent); $("copyBtn").textContent = "Copied ✓"; setTimeout(() => { $("copyBtn").textContent = "Copy the link"; }, 2000); } catch (e) {}
 });
-async function waitLive(url) {
-  $("liveState").textContent = "The website takes about a minute to show it…";
-  for (let i = 0; i < 36; i++) {
-    try { const r = await fetch(url + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { $("liveState").textContent = "✓ It is live. You can send it now."; return; } } catch (e) {}
+/* The Copy button only appears once the website shows THIS version of the page and its picture.
+   A link sent before that makes WhatsApp/Messages remember "no preview" for it. */
+let liveNo = 0;
+async function waitLive(url, html) {
+  const my = ++liveNo;
+  $("shareRow").hidden = true; $("sendTip").hidden = true;
+  $("liveState").textContent = "Putting it on the website. This takes about a minute. The Copy button shows up when it is ready.";
+  const img = url + "assets/share-preview.jpg";
+  for (let i = 0; i < 48; i++) {
+    try {
+      const p = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+      if (my !== liveNo) return;
+      if (p.ok && (await p.text()) === html) {
+        const q = await fetch(img + "?t=" + Date.now(), { cache: "no-store" });
+        if (q.ok && my === liveNo) {
+          $("shareRow").hidden = false; $("sendTip").hidden = false;
+          $("liveState").textContent = "✓ It is live, with its picture. You can send it now.";
+          return;
+        }
+      }
+    } catch (e) {}
     await new Promise((r) => setTimeout(r, 5000));
+    if (my !== liveNo) return;
   }
-  $("liveState").textContent = "Still not showing after 3 minutes. Open the link in a little while; if it still does not show, tell Jonathan.";
+  $("shareRow").hidden = false; $("sendTip").hidden = false;
+  $("liveState").textContent = "The website is slow today. Press Open it first: only send the link once it opens and shows the new version.";
 }
 
 /* for testing */
-window.FM = { head, prop, collect, buildAll, makeSharePic, findFace, normalize, loadImg, FACE, S };
+window.FM = { head, prop, collect, buildAll, makeSharePic, findFace, normalize, loadImg, FACE, S, waitLive };
