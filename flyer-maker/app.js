@@ -2,7 +2,7 @@
    Pick a flyer, fill it in, upload a headshot (auto-centered), preview, put it online. */
 
 /* The publishing helper's address (Apps Script web app). Empty = not set up yet: preview works, Publish is off. */
-const PUBLISHER = "";
+const PUBLISHER = "https://script.google.com/macros/s/AKfycbzbVPU6L1bTu2Qqjffm7zpJ5pC-j9-UUfjI0b-acEJD6Ygw-GLAcgGxF0fxEuH2V-7zgg/exec";
 
 const SITE = "https://jonathanaquinorealtor.github.io/";
 const RATING = { stars: "4.8", count: "84" };           /* Las Americas on Google, checked 2026-12-10 */
