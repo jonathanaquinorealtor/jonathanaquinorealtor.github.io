@@ -94,6 +94,13 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 .mineItem .when{color:var(--muted);font-size:13px}
 .mineItem .row{margin-top:8px}
 .mineItem .btn{padding:8px 12px;font-size:14px}
+.card{scroll-margin-top:84px}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.thumb{all:unset;cursor:pointer;width:72px;aspect-ratio:800/870;border-radius:12px;overflow:hidden;border:2px solid var(--line);background:#222}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb:hover{border-color:rgba(132,196,65,.6)}
+.thumb[aria-pressed="true"]{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
+.thumb:focus-visible{outline:3px solid var(--lime2);outline-offset:2px}
 #shot{position:fixed;left:-20000px;top:0;width:1200px;height:630px;border:0}
 </style>
 </head>
@@ -171,7 +178,11 @@ input[type=range]{width:100%;accent-color:var(--lime)}
         <div>
           <div class="row">
             <label class="btn btn-lime" for="headFile">Upload your photo</label>
-            <button type="button" class="btn btn-ghost" id="reuseHead" hidden>Use my photo from my last flyer</button>
+          </div>
+          <p class="hint" id="pastState" role="status"></p>
+          <div id="pastPhotos" hidden>
+            <p style="font-weight:700;font-size:14px;margin-top:10px">Or pick one of your past photos</p>
+            <div class="thumbs" id="thumbs"></div>
           </div>
           <input type="file" id="headFile" accept="image/*" hidden>
           <p class="hint" id="headStatus">A clear photo of your face and shoulders works best. The app centers it and evens out the light.</p>
@@ -271,7 +282,10 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
   <!-- 5. preview + publish -->
   <section class="card" id="previewCard" hidden>
-    <h2>Check it</h2>
+    <div class="row" style="justify-content:space-between">
+      <h2>Check it</h2>
+      <button type="button" class="btn btn-ghost backBtn" style="padding:8px 14px;font-size:14px">← Back to edit</button>
+    </div>
     <p class="sub">This is exactly what people will see. Scroll inside the phone and try the buttons.</p>
     <div class="preview">
       <div class="phone"><iframe id="phoneFrame" title="Flyer preview"></iframe></div>
@@ -281,6 +295,7 @@ input[type=range]{width:100%;accent-color:var(--lime)}
         <p class="hint" id="shareStatus"></p>
         <div style="margin-top:18px">
           <button type="button" class="btn btn-lime big" id="publishBtn">Put it online</button>
+          <button type="button" class="btn btn-ghost backBtn" style="margin-top:10px;width:100%">← Back to edit</button>
           <p class="err" id="pubErr" role="alert"></p>
           <div class="result" id="result" hidden>
             <p class="ok" id="resultTitle">Your flyer is online</p>
@@ -304,8 +319,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
 <iframe id="shot" title="" aria-hidden="true" tabindex="-1"></iframe>
 
-<script src="build.js"></script>
-<script src="i18n-es.js"></script>
-<script type="module" src="app.js"></script>
+<script src="build.js?v=20261211c"></script>
+<script src="i18n-es.js?v=20261211c"></script>
+<script type="module" src="app.js?v=20261211c"></script>
 </body>
 </html>
