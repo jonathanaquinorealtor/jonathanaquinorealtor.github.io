@@ -90,7 +90,7 @@ function loadScript(src) { return new Promise((res, rej) => { const s = document
 
 /* ---------------- 1. pick the flyer ---------------- */
 document.querySelectorAll(".type").forEach((b) => b.addEventListener("click", () => {
-  S.type = b.dataset.type;
+  S.type = b.dataset.type; S.editing = null; S.folderTouched = false; S.folderBase = null;
   document.querySelectorAll(".type").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
   $("youCard").hidden = false;
   $("propCard").hidden = S.type !== "property";
@@ -376,7 +376,19 @@ function suggestFolder() {
   if (S.type === "buysell") f = slug(val("aName"));
   if (S.type === "property") f = slug(val("pAddr").split(",")[0]);
   if (S.type === "value") f = slug(val("vAddr").split(",")[0].split(/\s+/).slice(0, 2).join(" "));
+  if (f === S.folderBase && slug($("folder").value).startsWith(f)) return;   /* already picked from this */
+  S.folderBase = f; S.folderN = 1;
   $("folder").value = f; showLink();
+}
+/* the first link name not used yet: name, name-2, name-3 ... */
+async function nextFree(folder) {
+  const base = folder.replace(/-\d{1,2}$/, "");
+  for (let n = 2; n <= 40; n++) {
+    const f = (base + "-" + n).slice(0, 60);
+    const r = await callPublisher({ action: "exists", folder: f, password: S.password });
+    if (r.ok && r.free) return f;
+  }
+  return null;
 }
 ["pAddr", "vAddr"].forEach((id) => $(id).addEventListener("input", suggestFolder));
 $("folder").addEventListener("input", () => { S.folderTouched = true; showLink(); });
@@ -393,7 +405,11 @@ function showLink() {
       const r = await callPublisher({ action: "exists", folder: f, password: S.password });
       if (slug($("folder").value) !== f) return;
       if (!r.ok) return;
-      $("linkState").textContent = r.free ? t("✓ free") : r.ours ? t("— a flyer made here already uses this name (it will be updated)") : t("— already used on the website, pick another name");
+      if (S.editing && f === S.editing && r.ours) { $("linkState").textContent = t("✓ your flyer: it keeps this same link"); $("linkState").className = "ok"; return; }
+      if (!r.free && !S.folderTouched && S.folderBase && S.folderN < 40) {
+        S.folderN++; $("folder").value = (S.folderBase + "-" + S.folderN).slice(0, 60); showLink(); return;
+      }
+      $("linkState").textContent = r.free ? t("✓ free") : t("— already used. A free name is picked when you put it online.");
       $("linkState").className = r.free ? "ok" : "warn";
     } catch (e) {}
   }, 500);
@@ -472,7 +488,7 @@ function titleOf(cfg) {
 
 /* ---------------- build + preview ---------------- */
 let cssP = null;
-const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211f").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
+const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211g").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
 let fontCssP = null;
 /* the Archivo letters, packed inside the picture maker so the preview picture uses the right font */
 function getFontCss() {
@@ -609,17 +625,25 @@ $("previewBtn").addEventListener("click", () => { clearTimeout(changeTimer); sho
 function pubWait() { $("publishBtn").disabled = true; $("publishBtn").textContent = t("Getting it ready…"); }
 function pubReady() { $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = !PUBLISHER; }
 $("publishBtn").addEventListener("click", async () => {
-  const b = S.built;
+  let b = S.built;
   $("pubErr").textContent = "";
   if (!b) { $("pubErr").textContent = t("Press See the flyer first."); return; }
   /* never stop without a word: no picture yet means make the simple one now */
   if (!S.shareJpg) { try { S.shareJpg = await simpleSharePic(b.cfg); $("sharePic").src = S.shareJpg; $("shareStatus").textContent = ""; } catch (e) { $("pubErr").textContent = t("Could not make the picture. Press See the flyer again."); return; } }
   $("publishBtn").innerHTML = '<span class="spin"></span> ' + t("Putting it online…"); $("publishBtn").disabled = true;
   try {
-    const ex = await callPublisher({ action: "exists", folder: b.cfg.folder, password: S.password });
+    let ex = await callPublisher({ action: "exists", folder: b.cfg.folder, password: S.password });
     if (!ex.ok) throw new Error(t(ex.msg) || t("Could not check the link name."));
-    if (!ex.free && !ex.ours) throw new Error(t("That link name is already used on the website. Change the link name and press See the flyer again."));
-    if (!ex.free && ex.ours && !confirm(t("A flyer with the link name \"{f}\" already exists. Replace it with this one?").replace("{f}", b.cfg.folder))) throw new Error(t("Not published. Change the link name to keep both."));
+    if (S.editing && b.cfg.folder === S.editing && ex.ours) {
+      /* "Change it": the same flyer, same link, updated */
+    } else if (!ex.free) {
+      /* a new flyer never replaces another one: it takes the next free name */
+      const free = await nextFree(b.cfg.folder);
+      if (!free) throw new Error(t("Could not find a free link name. Change the link name and try again."));
+      $("folder").value = free; S.folderTouched = true; showLink();
+      b = await buildAll(); S.built = b;
+      ex = { ok: true, free: true };
+    }
     const files = [{ path: "index.html", b64: btoa(unescape(encodeURIComponent(b.html))) }];
     files.push({ path: "assets/headshot.jpg", b64: b.assets["headshot.jpg"].split(",")[1] });
     files.push({ path: "assets/las-americas-logo.png", b64: b.assets["las-americas-logo.png"].split(",")[1] });
@@ -789,7 +813,7 @@ async function loadFlyer(folder) {
     typeBtn.click();
     Object.entries(snap.values || {}).forEach(([id, v]) => { const el = $(id); if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== "file") el.value = v; });
     $("extraFacts").textContent = ""; (snap.facts || []).forEach(([en, es]) => addFact(en, es));
-    S.folderTouched = true; $("folder").value = folder;
+    S.folderTouched = true; S.editing = folder; $("folder").value = folder;
     /* the photos come back exactly as they were published */
     useFinishedHead(await fileToImg(await getBlob(base + "assets/headshot.jpg")), t("Your photo from this flyer."));
     if (snap.type === "property") {
