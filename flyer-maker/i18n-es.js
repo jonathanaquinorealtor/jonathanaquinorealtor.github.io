@@ -67,6 +67,10 @@ window.FM_ES = {
   "I could not find a face in this photo. Drag and zoom to center it, or try a clearer photo.": "No encontré una cara en esta foto. Arrastra y acerca para centrarla, o prueba una foto más clara.",
   "Could not open that picture.": "No se pudo abrir esa foto.",
   "Your photo from this flyer.": "Tu foto de este flyer.",
+  "Use my photo from my last flyer": "Usar la foto de mi último flyer",
+  "Getting your photo…": "Trayendo tu foto…",
+  "Your photo from your last flyer. Drag or zoom if you want to adjust it.": "Tu foto de tu último flyer. Arrastra o acerca si la quieres ajustar.",
+  "Could not get your photo. Check your internet, or upload it.": "No se pudo traer tu foto. Revisa tu internet, o súbela.",
 
   /* 3. property */
   "The property": "La propiedad",

@@ -169,7 +169,10 @@ input[type=range]{width:100%;accent-color:var(--lime)}
           <div class="frame" id="headFrame"><canvas id="headCanvas" width="800" height="870"></canvas><div class="empty" id="headEmpty">No photo yet</div></div>
         </div>
         <div>
-          <label class="btn btn-lime" for="headFile">Upload your photo</label>
+          <div class="row">
+            <label class="btn btn-lime" for="headFile">Upload your photo</label>
+            <button type="button" class="btn btn-ghost" id="reuseHead" hidden>Use my photo from my last flyer</button>
+          </div>
           <input type="file" id="headFile" accept="image/*" hidden>
           <p class="hint" id="headStatus">A clear photo of your face and shoulders works best. The app centers it and evens out the light.</p>
           <div id="headCtl" hidden>

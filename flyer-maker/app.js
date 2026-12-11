@@ -109,6 +109,42 @@ function updateCalNote() {
     : t("Clients finish by sending you their answers on WhatsApp, and you set the time with them.");
 }
 ["aName", "aPhone"].forEach((id) => $(id).addEventListener("input", () => { updateCalNote(); suggestFolder(); }));
+
+/* ---------------- reuse the photo from the agent's last flyer (no new upload every time) ---------------- */
+let lastFlyer = null, lastFlyerTimer = null, lastFlyerFor = "";
+function nameKey(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function findLastFlyer() {
+  clearTimeout(lastFlyerTimer);
+  const name = val("aName").replace(/\s+/g, " ");
+  if (nameKey(name) !== lastFlyerFor) { lastFlyer = null; $("reuseHead").hidden = true; }
+  if (!PUBLISHER || !S.password || name.split(" ").length < 2) return;
+  lastFlyerTimer = setTimeout(async () => {
+    try {
+      const r = await callPublisher({ action: "list", by: name, password: S.password });
+      if (nameKey(val("aName")) !== nameKey(name)) return;
+      lastFlyerFor = nameKey(name);
+      lastFlyer = r.ok && r.flyers && r.flyers.length ? r.flyers[0] : null;   /* newest first */
+      $("reuseHead").hidden = !lastFlyer;
+    } catch (e) {}
+  }, 700);
+}
+$("aName").addEventListener("input", findLastFlyer);
+$("reuseHead").addEventListener("click", async () => {
+  if (!lastFlyer) return;
+  $("headStatus").textContent = t("Getting your photo…");
+  try {
+    const img = await fileToImg(await getBlob(SITE + lastFlyer.folder + "/assets/headshot.jpg"));
+    useFinishedHead(img, t("Your photo from your last flyer. Drag or zoom if you want to adjust it."));
+  } catch (e) { $("headStatus").textContent = t("Could not get your photo. Check your internet, or upload it."); }
+});
+/* a photo that was already centered and fixed on a flyer goes in exactly as it was */
+function useFinishedHead(img, msg) {
+  head.img = img; head.lut = null; head.face = null; head.exact = true;
+  head.base = { cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, s: HEAD_W / img.naturalWidth };
+  head.dx = 0; head.dy = 0; $("headZoom").value = 1; $("headLight").checked = false;
+  $("headStatus").textContent = msg;
+  $("headCtl").hidden = false; $("headEmpty").hidden = true; drawHead();
+}
 $("aPhone").addEventListener("blur", () => { $("aPhone").value = fmtPhone($("aPhone").value); });
 $("aWa").addEventListener("blur", () => { if (val("aWa")) $("aWa").value = fmtPhone($("aWa").value); });
 updateCalNote();
@@ -588,17 +624,12 @@ async function loadFlyer(folder) {
     $("extraFacts").textContent = ""; (snap.facts || []).forEach(([en, es]) => addFact(en, es));
     S.folderTouched = true; $("folder").value = folder;
     /* the photos come back exactly as they were published */
-    const img = await fileToImg(await getBlob(base + "assets/headshot.jpg"));
-    head.img = img; head.lut = null; head.face = null; head.exact = true;
-    head.base = { cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, s: HEAD_W / img.naturalWidth };
-    head.dx = 0; head.dy = 0; $("headZoom").value = 1; $("headLight").checked = false;
-    $("headStatus").textContent = t("Your photo from this flyer.");
-    $("headCtl").hidden = false; $("headEmpty").hidden = true;
+    useFinishedHead(await fileToImg(await getBlob(base + "assets/headshot.jpg")), t("Your photo from this flyer."));
     if (snap.type === "property") {
       prop.img = normalize(await fileToImg(await getBlob(base + "assets/property.jpg")), 2400); prop.ox = 0.5; prop.oy = 0.5;
       $("propEmpty").hidden = true; drawProp();
     }
-    applyLang(); updateCalNote(); showLink(); drawHead();
+    applyLang(); updateCalNote(); showLink(); drawHead(); findLastFlyer();
     $("mineState").textContent = t("Your flyer is open below. Change what you need, then press See the flyer.");
     $("youCard").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { console.warn(e); $("mineState").textContent = t("Could not open that flyer. Check your internet and try again."); }
