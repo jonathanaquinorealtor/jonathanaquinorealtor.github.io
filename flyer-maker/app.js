@@ -119,55 +119,96 @@ async function sameBytes(blob) {       /* a short fingerprint, so the same photo
   const buf = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
   return [...new Uint8Array(buf)].slice(0, 12).join(".");
 }
+/* every finished photo is also kept on this phone, so a photo shows up again even if that flyer was never put online or was changed later */
+const PHOTO_DB = "fmPhotos";
+function photoDb() {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open(PHOTO_DB, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("p", { keyPath: "key" });
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function keepPhoto(name, blob, slot) {
+  try {
+    const key = nameKey(name) + "|" + slot;
+    const db = await photoDb();
+    const all = await new Promise((res) => { const r = db.transaction("p").objectStore("p").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
+    const tx = db.transaction("p", "readwrite"), st = tx.objectStore("p");
+    st.put({ key, name: nameKey(name), blob, at: Date.now() });
+    all.filter((x) => x.name === nameKey(name) && x.key !== key).sort((x, y) => y.at - x.at).slice(29).forEach((x) => st.delete(x.key));  /* keep the newest 30 */
+  } catch (e) { /* private browsing can block this; the online photos still work */ }
+}
+async function keptPhotos(name) {
+  try {
+    const db = await photoDb();
+    const all = await new Promise((res) => { const r = db.transaction("p").objectStore("p").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
+    return all.filter((x) => x.name === nameKey(name)).map((x) => ({ blob: x.blob, at: x.at, label: "" }));
+  } catch (e) { return []; }
+}
+/* pages that were built by hand before the app existed: their photo counts as a past photo too */
+const OUTSIDE_PHOTOS = { "jonathan aquino": ["90-lorraine/assets/jonathan-headshot-centered.jpg"] };
 function findLastFlyer() {
   clearTimeout(pastTimer);
   const name = val("aName").replace(/\s+/g, " ");
   if (nameKey(name) === pastFor) return;
   pastFor = ""; $("pastPhotos").hidden = true; $("thumbs").textContent = ""; $("pastState").textContent = "";
-  if (!PUBLISHER || !S.password || name.split(" ").length < 2) return;
+  if (name.split(" ").length < 2) return;
   const my = ++pastNo;
   pastTimer = setTimeout(async () => {
     $("pastState").textContent = t("Looking for photos from your earlier flyers…");
-    try {
-      const r = await callPublisher({ action: "list", by: name, password: S.password });
-      if (my !== pastNo) return;
-      if (!r.ok) { $("pastState").textContent = t(r.msg) || t("Could not check for your earlier photos. Check your internet."); return; }
-      pastFor = nameKey(name);
-      const seen = new Set(), photos = [];
-      for (const f of (r.flyers || []).slice(0, 12)) {           /* newest first */
-        try {
-          const blob = await getBlob(SITE + f.folder + "/assets/headshot.jpg");
-          const key = await sameBytes(blob);
-          if (seen.has(key)) continue;
-          seen.add(key); photos.push({ blob, f });
-        } catch (e) { /* that flyer was taken down: skip it */ }
+    const found = [];                                         /* {blob, at, label} */
+    let netOk = true;
+    if (PUBLISHER && S.password) {
+      try {
+        const r = await callPublisher({ action: "list", by: name, password: S.password });
         if (my !== pastNo) return;
-      }
-      if (!photos.length) { $("pastState").textContent = t("No earlier flyers under this name yet. Upload your photo. (If you made one before, type your name exactly as it was on it.)"); return; }
-      $("pastState").textContent = "";
-      const box = $("thumbs"); box.textContent = "";
-      photos.forEach(({ blob, f }, i) => {
-        const b = document.createElement("button"); b.type = "button"; b.className = "thumb"; b.setAttribute("aria-pressed", "false");
-        b.setAttribute("aria-label", t("Use this photo") + " — " + (f.title || f.folder));
-        const im = document.createElement("img"); im.alt = ""; im.src = URL.createObjectURL(blob); b.appendChild(im);
-        b.addEventListener("click", async () => {
-          box.querySelectorAll(".thumb").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-          try { useFinishedHead(await fileToImg(blob), t("Your photo from an earlier flyer. Drag or zoom if you want to adjust it.")); }
-          catch (e) { $("headStatus").textContent = t("Could not open that picture."); }
-        });
-        box.appendChild(b);
+        if (!r.ok) netOk = false;
+        for (const f of ((r.ok && r.flyers) || []).slice(0, 20)) {
+          try { found.push({ blob: await getBlob(SITE + f.folder + "/assets/headshot.jpg"), at: Date.parse(f.at) || 0, label: f.title || f.folder }); }
+          catch (e) { /* that flyer was taken down: skip it */ }
+          if (my !== pastNo) return;
+        }
+      } catch (e) { netOk = false; }
+    }
+    for (const path of OUTSIDE_PHOTOS[nameKey(name)] || []) {
+      try { found.push({ blob: await getBlob(SITE + path), at: 1, label: path.split("/")[0] }); } catch (e) {}
+    }
+    found.push(...await keptPhotos(name));
+    if (my !== pastNo) return;
+    pastFor = nameKey(name);
+    found.sort((x, y) => y.at - x.at);                        /* newest first */
+    const seen = new Set(), photos = [];
+    for (const p of found) { const k = await sameBytes(p.blob); if (!seen.has(k)) { seen.add(k); photos.push(p); } }
+    if (my !== pastNo) return;
+    if (!photos.length) {
+      $("pastState").textContent = netOk ? t("No earlier flyers under this name yet. Upload your photo. (If you made one before, type your name exactly as it was on it.)")
+                                         : t("Could not check for your earlier photos. Check your internet.");
+      return;
+    }
+    $("pastState").textContent = "";
+    const box = $("thumbs"); box.textContent = "";
+    photos.forEach(({ blob, label }) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "thumb"; b.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-label", t("Use this photo") + (label ? " — " + label : ""));
+      const im = document.createElement("img"); im.alt = ""; im.src = URL.createObjectURL(blob); b.appendChild(im);
+      b.addEventListener("click", async () => {
+        box.querySelectorAll(".thumb").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+        try { useFinishedHead(await fileToImg(blob), t("Your photo from an earlier flyer. Drag or zoom if you want to adjust it.")); }
+        catch (e) { $("headStatus").textContent = t("Could not open that picture."); }
       });
-      $("pastPhotos").hidden = false;
-    } catch (e) { if (my === pastNo) $("pastState").textContent = t("Could not check for your earlier photos. Check your internet."); }
+      box.appendChild(b);
+    });
+    $("pastPhotos").hidden = false;
   }, 700);
-}
-$("aName").addEventListener("input", findLastFlyer);
-$("aName").addEventListener("change", findLastFlyer);   /* phone autofill sometimes only sends this one */
+}$("aName").addEventListener("input", findLastFlyer);
+$("aName").addEventListener("change", findLastFlyer);
+$("toMine").addEventListener("click", (e) => { e.preventDefault(); $("mineCard").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("mineName").focus(), 400); });   /* phone autofill sometimes only sends this one */
 $("headFile").addEventListener("change", () => $("thumbs").querySelectorAll(".thumb").forEach((x) => x.setAttribute("aria-pressed", "false")));
 /* back from the preview to the form */
 document.querySelectorAll(".backBtn").forEach((b) => b.addEventListener("click", () => $("youCard").scrollIntoView({ behavior: "smooth", block: "start" })));
 /* a photo that was already centered and fixed on a flyer goes in exactly as it was */
 function useFinishedHead(img, msg) {
+  S.photoSlot = null;
   head.img = img; head.lut = null; head.face = null; head.exact = true;
   head.base = { cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, s: HEAD_W / img.naturalWidth };
   head.dx = 0; head.dy = 0; $("headZoom").value = 1; $("headLight").checked = false;
@@ -231,6 +272,7 @@ function makeLut(cv, face) {
   return [0, 1, 2].map((c) => { const t = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) t[v] = Math.round(255 * Math.pow(stretch(c, v) / 255, g)); return t; });
 }
 async function setHeadFile(file) {
+  S.photoSlot = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   $("headStatus").textContent = t("Fixing your photo…");
   try {
     const img = await fileToImg(file);
@@ -429,7 +471,7 @@ function titleOf(cfg) {
 
 /* ---------------- build + preview ---------------- */
 let cssP = null;
-const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211c").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
+const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211d").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
 let fontCssP = null;
 /* the Archivo letters, packed inside the picture maker so the preview picture uses the right font */
 function getFontCss() {
@@ -451,6 +493,7 @@ async function buildAll() {
   const at = html.lastIndexOf("</body>");
   if (at > 0) html = html.slice(0, at) + '<script type="application/json" id="flyerForm">' + JSON.stringify(formSnap()).replace(/</g, "\\u003c") + "</script>\n" + html.slice(at);
   const headJpg = $("headCanvas").toDataURL("image/jpeg", 0.9);
+  if (S.photoSlot) { const slot = S.photoSlot; fetch(headJpg).then((r) => r.blob()).then((bl) => { keepPhoto(cfg.agent.name, bl, slot); pastFor = ""; }); }   /* only a photo they uploaded; one slot per upload, so dragging it around does not pile up copies */
   const logo = await urlToDataUrl("assets/las-americas-logo.png");
   const assets = { "headshot.jpg": headJpg, "las-americas-logo.png": logo };
   if (cfg.type === "property") assets["property.jpg"] = $("propCanvas").toDataURL("image/jpeg", 0.86);
@@ -638,14 +681,41 @@ async function getBlob(url) {
   if (!r.ok) throw new Error("http " + r.status);
   return r.blob();
 }
+/* a value written into an older flyer page as  var NAME = {...};  */
+function pageVar(html, name) {
+  const at = html.indexOf("var " + name + " = ");
+  if (at < 0) return null;
+  let i = at + name.length + 7, depth = 0, inStr = false, esc = false;
+  const start = i;
+  for (; i < html.length; i++) {
+    const c = html[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}") { depth--; if (depth === 0) break; }
+  }
+  try { return JSON.parse(html.slice(start, i + 1)); } catch (e) { return null; }
+}
+/* older buy-or-sell flyers kept no form, but the page itself still says who the agent is */
+function oldSnap(html) {
+  if (!/id="buyForm"/.test(html)) return null;
+  const A = pageVar(html, "AGENT"), T = pageVar(html, "T");
+  if (!A || !T || !A.name) return null;
+  const pm = html.match(/var PHONE = "(\d+)"/);
+  const cell = digits(A.tel || "").slice(-10), wa = pm ? pm[1].slice(-10) : "";
+  const tagEn = (T.en && T.en.tagline) || "", tagEs = (T.es && T.es.tagline) || "";
+  return { v: 0, type: "buysell", facts: [], values: {
+    aName: A.name, aTitle: A.title || "REALTOR®", aPhone: fmtPhone(cell), aWa: wa && wa !== cell ? fmtPhone(wa) : "",
+    aTagEn: tagEn || tagEs, aTagEs: tagEs, lang: T.es ? "both" : "en" } };
+}
 async function loadFlyer(folder) {
   $("mineState").textContent = t("Opening your flyer…");
   try {
     const base = SITE + folder + "/";
     const html = await (await getBlob(base)).text();
     const m = html.match(/<script type="application\/json" id="flyerForm">([\s\S]*?)<\/script>/);
-    if (!m) { $("mineState").textContent = t("This flyer was made before changes were possible. Make it again with the same link name to replace it."); return; }
-    const snap = JSON.parse(m[1]);
+    const snap = m ? JSON.parse(m[1]) : oldSnap(html);
+    if (!snap) { $("mineState").textContent = t("This flyer was made before changes were possible. Make it again with the same link name to replace it."); return; }
     const typeBtn = document.querySelector('.type[data-type="' + snap.type + '"]');
     if (!typeBtn) throw new Error("type");
     typeBtn.click();

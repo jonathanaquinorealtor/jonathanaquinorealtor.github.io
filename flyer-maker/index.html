@@ -134,8 +134,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
   <!-- your flyers -->
   <section class="card" id="mineCard">
-    <h2>Your flyers</h2>
-    <p class="sub">Already made one? Find it here to copy its link or change it.</p>
+    <h2>Change a flyer you already made</h2>
+    <p class="sub">Type your name to see your flyers. Open one to change anything, even just the photo, and put it back online with the same link.</p>
     <div class="row">
       <input type="text" id="mineName" maxlength="60" placeholder="Your full name, as on your flyers" autocomplete="name" style="flex:1;min-width:210px">
       <button type="button" class="btn btn-ghost" id="mineBtn">Show my flyers</button>
@@ -147,7 +147,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
   <!-- 1. which flyer -->
   <section class="card">
     <h2><span class="stepno">1</span>Which flyer?</h2>
-    <p class="sub">Pick one. It is the same design as the flyers we already use.</p>
+    <p class="sub">Pick one to make a new flyer. It is the same design as the flyers we already use.</p>
+    <p class="hint" style="margin-top:-6px"><a href="#mineCard" id="toMine">Want to change one you already made? Tap here.</a></p>
     <div class="types" role="group" aria-label="Flyer type">
       <button type="button" class="type" data-type="buysell" aria-pressed="false"><b>Buy or sell</b><span>For anyone. They pick buy or sell and book with you.</span></button>
       <button type="button" class="type" data-type="property" aria-pressed="false"><b>One property</b><span>A listing with its photo, price and a payment calculator.</span></button>
@@ -319,8 +320,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
 <iframe id="shot" title="" aria-hidden="true" tabindex="-1"></iframe>
 
-<script src="build.js?v=20261211c"></script>
-<script src="i18n-es.js?v=20261211c"></script>
-<script type="module" src="app.js?v=20261211c"></script>
+<script src="build.js?v=20261211d"></script>
+<script src="i18n-es.js?v=20261211d"></script>
+<script type="module" src="app.js?v=20261211d"></script>
 </body>
 </html>
