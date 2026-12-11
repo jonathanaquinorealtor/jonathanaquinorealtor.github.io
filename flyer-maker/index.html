@@ -122,7 +122,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
     <h2>Team password</h2>
     <p class="sub">Type the Las Americas team password to make flyers.</p>
     <form id="gateForm">
-      <input type="password" id="pw" autocomplete="current-password" aria-label="Team password">
+      <input type="password" id="pw" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Team password">
+      <label class="hint" style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer"><input type="checkbox" id="pwShow"> Show the password</label>
       <p class="err" id="gateErr" role="alert"></p>
       <button class="btn btn-lime big" type="submit" id="gateBtn" style="margin-top:12px">Open</button>
     </form>
@@ -320,8 +321,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 
 <iframe id="shot" title="" aria-hidden="true" tabindex="-1"></iframe>
 
-<script src="build.js?v=20261211d"></script>
-<script src="i18n-es.js?v=20261211d"></script>
-<script type="module" src="app.js?v=20261211d"></script>
+<script src="build.js?v=20261211e"></script>
+<script src="i18n-es.js?v=20261211e"></script>
+<script type="module" src="app.js?v=20261211e"></script>
 </body>
 </html>

@@ -58,6 +58,7 @@ if (!PUBLISHER) { $("notConnected").hidden = false; $("publishBtn").disabled = t
 else if (S.password) openApp();
 else $("gateView").hidden = false;
 
+$("pwShow").addEventListener("change", () => { $("pw").type = $("pwShow").checked ? "text" : "password"; });
 $("gateForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const pw = $("pw").value; $("gateErr").textContent = "";
@@ -66,8 +67,8 @@ $("gateForm").addEventListener("submit", async (e) => {
   try {
     const r = await callPublisher({ action: "check", password: pw });
     if (r.ok) { S.password = pw; sessionStorage.setItem("fmPw", pw); openApp(); }
-    else $("gateErr").textContent = t(r.msg) || t("Wrong password.");
-  } catch (err) { $("gateErr").textContent = t("Could not check the password. Check your internet and try again."); }
+    else $("gateErr").textContent = r.code === "bad_password" ? t("Wrong password. Capital letters count. Tap Show the password to check what you typed.") : (t(r.msg) || t("Wrong password."));
+  } catch (err) { $("gateErr").textContent = t("Could not check the password. Check your internet. If you opened the link inside WhatsApp or Instagram, open it in Chrome or Safari instead."); }
   $("gateBtn").textContent = t("Open");
 });
 
@@ -471,7 +472,7 @@ function titleOf(cfg) {
 
 /* ---------------- build + preview ---------------- */
 let cssP = null;
-const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211d").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
+const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211e").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
 let fontCssP = null;
 /* the Archivo letters, packed inside the picture maker so the preview picture uses the right font */
 function getFontCss() {

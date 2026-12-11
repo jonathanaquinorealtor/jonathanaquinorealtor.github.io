@@ -7,6 +7,9 @@ window.FM_ES = {
   "Open": "Entrar",
   "Type the password.": "Escribe la contraseña.",
   "Wrong password.": "Contraseña incorrecta.",
+  "Show the password": "Mostrar la contraseña",
+  "Wrong password. Capital letters count. Tap Show the password to check what you typed.": "Contraseña incorrecta. Las mayúsculas cuentan. Toca Mostrar la contraseña para ver lo que escribiste.",
+  "Could not check the password. Check your internet. If you opened the link inside WhatsApp or Instagram, open it in Chrome or Safari instead.": "No se pudo revisar la contraseña. Revisa tu internet. Si abriste el enlace dentro de WhatsApp o Instagram, ábrelo en Chrome o Safari.",
   "Could not check the password. Check your internet and try again.": "No se pudo revisar la contraseña. Revisa tu internet y vuelve a intentar.",
   "Too many wrong passwords. Try again in 10 minutes.": "Demasiadas contraseñas incorrectas. Vuelve a intentar en 10 minutos.",
 
