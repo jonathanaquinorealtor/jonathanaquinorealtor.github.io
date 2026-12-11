@@ -472,7 +472,7 @@ function titleOf(cfg) {
 
 /* ---------------- build + preview ---------------- */
 let cssP = null;
-const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211e").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
+const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211f").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
 let fontCssP = null;
 /* the Archivo letters, packed inside the picture maker so the preview picture uses the right font */
 function getFontCss() {
@@ -501,6 +501,40 @@ async function buildAll() {
   return { cfg, html, assets };
 }
 function frameLoaded(fr, html) { return new Promise((res) => { fr.onload = () => res(); fr.srcdoc = html; }); }
+/* a picture that came out empty (one color) does not count */
+async function looksBlank(jpg) {
+  if (!jpg) return true;
+  const im = await loadImg(jpg), c = document.createElement("canvas"); c.width = 60; c.height = 32;
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0, 60, 32);
+  const d = x.getImageData(0, 0, 60, 32).data; let lo = 255, hi = 0;
+  for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < lo) lo = v; if (v > hi) hi = v; }
+  return hi - lo < 25;
+}
+/* the simpler link picture: black and green, the agent's photo, name, title and line, and the logo */
+async function simpleSharePic(cfg) {
+  try { await Promise.all([document.fonts.load('900 60px "Archivo"'), document.fonts.load('600 30px "Archivo"')]); } catch (e) {}
+  const W = 1200, H = 630, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(300, 300, 40, 300, 300, 700); g.addColorStop(0, "rgba(132,196,65,.38)"); g.addColorStop(1, "rgba(132,196,65,0)");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const round = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
+  const hw = 430, hh = Math.round(hw * 870 / 800), hx = 80, hy = Math.round((H - hh) / 2);
+  x.save(); round(hx, hy, hw, hh, 28); x.clip(); x.drawImage($("headCanvas"), hx, hy, hw, hh); x.restore();
+  round(hx, hy, hw, hh, 28); x.lineWidth = 4; x.strokeStyle = "#84c441"; x.stroke();
+  const tx = 580, maxW = W - tx - 60;
+  try { const logo = await loadImg("assets/las-americas-logo.png"); const lh = 74; x.drawImage(logo, tx, 70, logo.naturalWidth * lh / logo.naturalHeight, lh); } catch (e) {}
+  const fit = (text, weight, size, min) => { let s = size; do { x.font = weight + " " + s + 'px "Archivo", system-ui, sans-serif'; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > min); return s; };
+  const lines = (text, maxLines) => { const out = []; let cur = ""; String(text || "").split(/\s+/).forEach((w) => { const n = cur ? cur + " " + w : w; if (x.measureText(n).width > maxW && cur) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out.slice(0, maxLines); };
+  x.textBaseline = "alphabetic"; x.fillStyle = "#fff";
+  fit(cfg.agent.name, "900", 64, 36); x.fillText(cfg.agent.name, tx, 268);
+  x.fillStyle = "#84c441"; fit(cfg.agent.title, "800", 30, 20); x.fillText(cfg.agent.title, tx, 318);
+  const line = cfg.lang === "en" ? cfg.agent.taglineEn : cfg.agent.taglineEs;
+  x.fillStyle = "#e6e6e6"; x.font = '600 30px "Archivo", system-ui, sans-serif';
+  lines(line, 2).forEach((l, i) => x.fillText(l, tx, 380 + i * 40));
+  x.fillStyle = "#9a9a9a"; x.font = '600 24px "Archivo", system-ui, sans-serif'; x.fillText("Las Americas Real Estate", tx, 560);
+  return c.toDataURL("image/jpeg", 0.88);
+}
 async function makeSharePic(html) {
   const fr = $("shot");
   await frameLoaded(fr, html);
@@ -531,7 +565,7 @@ async function showPreview(scroll) {
 async function doPreview(scroll) {
   const my = ++buildNo;
   $("formErr").textContent = "";
-  $("publishBtn").disabled = true; S.shareJpg = null;
+  pubWait(); S.shareJpg = null;
   let b;
   try { b = await buildAll(); }
   catch (err) {
@@ -551,16 +585,19 @@ async function doPreview(scroll) {
   if (scroll) $("previewCard").scrollIntoView({ behavior: "smooth", block: "start" });
   $("shareStatus").textContent = wasHidden ? t("Making the picture…") : t("Updating the picture…");
   let jpg = null;
-  try { jpg = await makeSharePic(withAssets(b.html, b.assets)); }
+  try { jpg = await makeSharePic(withAssets(b.html, b.assets)); if (await looksBlank(jpg)) jpg = null; }
   catch (err) { console.warn(err); }
+  if (my !== buildNo) return;
+  /* iPhones often refuse to turn the whole page into a picture: then draw a simpler one, so the flyer can still go online */
+  if (!jpg) { try { jpg = await simpleSharePic(b.cfg); } catch (err) { console.warn(err); } }
   if (my !== buildNo) return;
   if (jpg) { S.shareJpg = jpg; $("sharePic").src = jpg; $("shareStatus").textContent = ""; }
   else $("shareStatus").textContent = t("I could not make the picture (check your internet and press See the flyer again).");
-  $("publishBtn").disabled = !PUBLISHER || !S.shareJpg;
+  pubReady();
 }
 function previewStale() {
   if ($("previewCard").hidden) return;
-  liveNo++; S.shareJpg = null; $("publishBtn").disabled = true; $("result").hidden = true;
+  liveNo++; S.shareJpg = null; pubWait(); $("result").hidden = true;
   $("shareStatus").textContent = t("Updating the preview…");
   clearTimeout(changeTimer); changeTimer = setTimeout(() => showPreview(false), 900);
 }
@@ -569,9 +606,14 @@ $("appView").addEventListener("change", previewStale);
 $("previewBtn").addEventListener("click", () => { clearTimeout(changeTimer); showPreview(true); });
 
 /* ---------------- publish ---------------- */
+function pubWait() { $("publishBtn").disabled = true; $("publishBtn").textContent = t("Getting it ready…"); }
+function pubReady() { $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = !PUBLISHER; }
 $("publishBtn").addEventListener("click", async () => {
-  const b = S.built; if (!b || !S.shareJpg) return;
+  const b = S.built;
   $("pubErr").textContent = "";
+  if (!b) { $("pubErr").textContent = t("Press See the flyer first."); return; }
+  /* never stop without a word: no picture yet means make the simple one now */
+  if (!S.shareJpg) { try { S.shareJpg = await simpleSharePic(b.cfg); $("sharePic").src = S.shareJpg; $("shareStatus").textContent = ""; } catch (e) { $("pubErr").textContent = t("Could not make the picture. Press See the flyer again."); return; } }
   $("publishBtn").innerHTML = '<span class="spin"></span> ' + t("Putting it online…"); $("publishBtn").disabled = true;
   try {
     const ex = await callPublisher({ action: "exists", folder: b.cfg.folder, password: S.password });
@@ -585,7 +627,7 @@ $("publishBtn").addEventListener("click", async () => {
     if (b.assets["property.jpg"]) files.push({ path: "assets/property.jpg", b64: b.assets["property.jpg"].split(",")[1] });
     const r = await callPublisher({ action: "publish", password: S.password, folder: b.cfg.folder, title: titleOf(b.cfg), by: b.cfg.agent.name, update: !ex.free, files });
     if (!r.ok) throw new Error(t(r.msg) || t("It did not go online."));
-    $("result").hidden = false; $("shareRow").hidden = true; $("sendTip").hidden = true;
+    $("result").hidden = false; $("sendTip").hidden = true;
     $("resultTitle").textContent = r.updated ? t("Your flyer is updated") : t("Your flyer is online");
     $("resultLink").textContent = r.url; $("openBtn").href = r.url;
     waitLive(r.url, b.html);
@@ -596,16 +638,19 @@ $("publishBtn").addEventListener("click", async () => {
   }
   $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = false;
 });
-$("copyBtn").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("resultLink").textContent); $("copyBtn").textContent = t("Copied ✓"); setTimeout(() => { $("copyBtn").textContent = t("Copy the link"); }, 2000); } catch (e) {}
-});
+$("copyBtn").addEventListener("click", () => copyWithFlash($("copyBtn"), $("resultLink").textContent, "Copy the link"));
 /* The Copy button only appears once the website shows THIS version of the page and its picture.
    A link sent before that makes WhatsApp/Messages remember "no preview" for it. */
 let liveNo = 0;
+function shareReady(on) {
+  $("shareRow").hidden = false;
+  ["shareBtn", "copyBtn"].forEach((id) => { $(id).disabled = !on; });
+  $("shareBtn").textContent = on ? t("Share it") : t("Getting it ready…");
+}
 async function waitLive(url, html) {
   const my = ++liveNo;
-  $("shareRow").hidden = true; $("sendTip").hidden = true;
-  $("liveState").textContent = t("Putting it on the website. This takes about a minute. The Copy button shows up when it is ready.");
+  shareReady(false); $("sendTip").hidden = true;
+  $("liveState").textContent = t("Putting it on the website. This takes about a minute. The Share button turns on when it is ready.");
   const img = url + "assets/share-preview.jpg";
   for (let i = 0; i < 48; i++) {
     try {
@@ -614,7 +659,7 @@ async function waitLive(url, html) {
       if (p.ok && (await p.text()) === html) {
         const q = await fetch(img + "?t=" + Date.now(), { cache: "no-store" });
         if (q.ok && my === liveNo) {
-          $("shareRow").hidden = false; $("sendTip").hidden = false;
+          shareReady(true); $("sendTip").hidden = false;
           $("liveState").textContent = t("✓ It is live, with its picture. You can send it now.");
           return;
         }
@@ -623,15 +668,35 @@ async function waitLive(url, html) {
     await new Promise((r) => setTimeout(r, 5000));
     if (my !== liveNo) return;
   }
-  $("shareRow").hidden = false; $("sendTip").hidden = false;
+  shareReady(true); $("sendTip").hidden = false;
   $("liveState").textContent = t("The website is slow today. Press Open it first: only send the link once it opens and shows the new version.");
 }
 
 /* ---------------- fresh link: same flyer, a link the message apps have not seen yet ---------------- */
 function freshLink(url) { return url + "?v=" + Date.now().toString(36).slice(-5); }
-async function copyWithFlash(btn, text, label) {
-  try { await navigator.clipboard.writeText(text); btn.textContent = t("Copied ✓"); setTimeout(() => { btn.textContent = t(label); }, 2000); } catch (e) {}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {                                   /* older phones and in-app browsers */
+    const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
 }
+async function copyWithFlash(btn, text, label) {
+  const ok = await copyText(text);
+  btn.textContent = ok ? t("Copied ✓ Paste it in your message.") : t("Press and hold the link to copy it.");
+  setTimeout(() => { btn.textContent = t(label); }, ok ? 2500 : 5000);
+}
+/* the link goes alone, with no words around it, so WhatsApp and Messages show the picture */
+async function shareLink(btn, url, label) {
+  if (navigator.share) {
+    try { await navigator.share({ url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }   /* they closed the menu */
+  }
+  copyWithFlash(btn, url, label);
+}
+$("shareBtn").addEventListener("click", () => shareLink($("shareBtn"), $("resultLink").textContent, "Share it"));
 $("freshBtn").addEventListener("click", () => copyWithFlash($("freshBtn"), freshLink($("resultLink").textContent), "No picture showed? Copy a fresh link"));
 
 /* ---------------- your flyers: find them, copy the link, or change one ---------------- */
@@ -667,13 +732,15 @@ function renderMine() {
     when.textContent = t("Made") + " " + (isNaN(d) ? "" : d.toLocaleDateString(UI.lang === "es" ? "es-US" : "en-US", { month: "long", day: "numeric", year: "numeric" })) + " · " + url.replace("https://", "");
     const row = document.createElement("div"); row.className = "row";
     const open = document.createElement("a"); open.className = "btn btn-ghost"; open.href = url; open.target = "_blank"; open.rel = "noopener"; open.textContent = t("Open it");
-    const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-lime"; copy.textContent = t("Copy link");
+    const share = document.createElement("button"); share.type = "button"; share.className = "btn btn-lime"; share.textContent = t("Share it");
+    share.addEventListener("click", () => shareLink(share, url, "Share it"));
+    const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-ghost"; copy.textContent = t("Copy link");
     copy.addEventListener("click", () => copyWithFlash(copy, url, "Copy link"));
     const change = document.createElement("button"); change.type = "button"; change.className = "btn btn-ghost"; change.textContent = t("Change it");
     change.addEventListener("click", () => loadFlyer(f.folder));
     const fresh = document.createElement("button"); fresh.type = "button"; fresh.className = "btn btn-ghost"; fresh.textContent = t("No picture? Fresh link");
     fresh.addEventListener("click", () => copyWithFlash(fresh, freshLink(url), "No picture? Fresh link"));
-    row.append(open, copy, change, fresh);
+    row.append(share, open, copy, change, fresh);
     item.append(title, when, row); box.appendChild(item);
   });
 }
@@ -736,4 +803,4 @@ async function loadFlyer(folder) {
 }
 
 /* for testing */
-window.FM = { head, prop, collect, buildAll, makeSharePic, findFace, normalize, loadImg, FACE, S, waitLive, loadFlyer, formSnap, t, UI };
+window.FM = { simpleSharePic, looksBlank, head, prop, collect, buildAll, makeSharePic, findFace, normalize, loadImg, FACE, S, waitLive, loadFlyer, formSnap, t, UI };
