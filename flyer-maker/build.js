@@ -805,7 +805,7 @@
       bookPanel(x, T, c) + '    </div>\n  </section>\n</main>\n' + footer(c, x, "shareBtn");
 
     var specific = [
-      '  var HOUSE = ' + JSON.stringify(v.address) + ';',
+      '  var HOUSE = ' + jsonForScript(v.address) + ';',
       '  /* the owner: he already has the name and phone, so the page carries them and does not ask */',
       '  var OWNER = ' + jsonForScript({ name: v.ownerName, phone: v.ownerPhone }) + ';',
       '  var CONSULT = ' + JSON.stringify(consultCall ? "call" : "office") + ';',
@@ -833,7 +833,7 @@
       '    if (when) text += put(d.mWhen, when); if (det) text += put(d.mDetails, det);',
       '    text += path === "visit" ? d.mVisit : d.mConsult;',
       '    var kind = path === "visit" ? "visit" : CONSULT;',
-      '    var answers = { kind: "sell", address: HOUSE, propertyType: d.calType, units: ' + JSON.stringify(String(v.units || "1")) + ',',
+      '    var answers = { kind: "sell", address: HOUSE, propertyType: d.calType, units: ' + jsonForScript(String(v.units || "1")) + ',',
       '                    details: d.calNote + (path === "visit" ? "" : d.calConsult) + (det ? " — " + det : ""), timeline: when };',
       '    var s = { kind: kind, name: OWNER.name, phone: OWNER.phone, answers: answers, waText: text, leadId: newId(), hp: hpValue(this) };',
       '    var lead = { action: "lead", stage: "started", type: kind, leadId: s.leadId, name: OWNER.name, phone: OWNER.phone, lang: lang, website: s.hp };',

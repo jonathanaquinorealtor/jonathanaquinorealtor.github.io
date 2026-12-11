@@ -45,13 +45,24 @@ document.querySelectorAll("[data-ui]").forEach((b) => b.addEventListener("click"
   translatePage(); updateCalNote(); showLink(); renderMine();
 }));
 translatePage();
-const S = { type: null, folderTouched: false, password: sessionStorage.getItem("fmPw") || "", built: null, shareJpg: null };
+const S = { type: null, folderTouched: false, password: sessionStorage.getItem("fmPw") || "", built: null, shareJpg: null, editing: null, folderBase: null, folderN: 1, photoSlot: null };
 
 /* ---------------- password ---------------- */
 async function callPublisher(body) {
-  const r = await fetch(PUBLISHER, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error("The publisher answered " + r.status);
-  return r.json();
+  let r, j;
+  try { r = await fetch(PUBLISHER, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error(t("Could not reach the publisher. Check your internet and try again.")); }
+  if (!r.ok) throw new Error(t("The publisher did not answer. Wait a minute and try again."));
+  try { j = await r.json(); } catch (e) { throw new Error(t("The publisher did not answer. Wait a minute and try again.")); }
+  if (j && j.code === "bad_password" && body.action !== "check") passwordGone();
+  return j;
+}
+/* the password was changed while they had the app open: back to the password screen; what they typed stays */
+function passwordGone() {
+  S.password = ""; sessionStorage.removeItem("fmPw");
+  $("appView").hidden = true; $("gateView").hidden = false;
+  $("gateErr").textContent = t("The team password changed. Type the new one.");
+  window.scrollTo(0, 0);
 }
 function openApp() { $("gateView").hidden = true; $("appView").hidden = false; }
 if (!PUBLISHER) { $("notConnected").hidden = false; $("publishBtn").disabled = true; openApp(); }
@@ -203,7 +214,7 @@ function findLastFlyer() {
   }, 700);
 }$("aName").addEventListener("input", findLastFlyer);
 $("aName").addEventListener("change", findLastFlyer);
-$("toMine").addEventListener("click", (e) => { e.preventDefault(); $("mineCard").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("mineName").focus(), 400); });   /* phone autofill sometimes only sends this one */
+$("toMine").addEventListener("click", (e) => { e.preventDefault(); $("mineCard").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("mineName").focus(), 400); });
 $("headFile").addEventListener("change", () => $("thumbs").querySelectorAll(".thumb").forEach((x) => x.setAttribute("aria-pressed", "false")));
 /* back from the preview to the form */
 document.querySelectorAll(".backBtn").forEach((b) => b.addEventListener("click", () => $("youCard").scrollIntoView({ behavior: "smooth", block: "start" })));
@@ -376,15 +387,16 @@ function suggestFolder() {
   if (S.type === "buysell") f = slug(val("aName"));
   if (S.type === "property") f = slug(val("pAddr").split(",")[0]);
   if (S.type === "value") f = slug(val("vAddr").split(",")[0].split(/\s+/).slice(0, 2).join(" "));
-  if (f === S.folderBase && slug($("folder").value).startsWith(f)) return;   /* already picked from this */
+  if (!f && (val("aName") || val("pAddr") || val("vAddr"))) f = "flyer";      /* a name with no plain letters still gets a link */
+  if (f && f === S.folderBase && slug($("folder").value).startsWith(f)) return showLink();   /* already picked from this: just check it again */
   S.folderBase = f; S.folderN = 1;
   $("folder").value = f; showLink();
 }
 /* the first link name not used yet: name, name-2, name-3 ... */
 async function nextFree(folder) {
-  const base = folder.replace(/-\d{1,2}$/, "");
+  const base = folder.replace(/-\d{1,2}$/, "").slice(0, 56).replace(/-+$/, "");
   for (let n = 2; n <= 40; n++) {
-    const f = (base + "-" + n).slice(0, 60);
+    const f = base + "-" + n;
     const r = await callPublisher({ action: "exists", folder: f, password: S.password });
     if (r.ok && r.free) return f;
   }
@@ -407,7 +419,7 @@ function showLink() {
       if (!r.ok) return;
       if (S.editing && f === S.editing && r.ours) { $("linkState").textContent = t("✓ your flyer: it keeps this same link"); $("linkState").className = "ok"; return; }
       if (!r.free && !S.folderTouched && S.folderBase && S.folderN < 40) {
-        S.folderN++; $("folder").value = (S.folderBase + "-" + S.folderN).slice(0, 60); showLink(); return;
+        S.folderN++; $("folder").value = S.folderBase.slice(0, 56).replace(/-+$/, "") + "-" + S.folderN; showLink(); return;
       }
       $("linkState").textContent = r.free ? t("✓ free") : t("— already used. A free name is picked when you put it online.");
       $("linkState").className = r.free ? "ok" : "warn";
@@ -427,7 +439,6 @@ function collect() {
   need(val("aTagEn"), t("Write the line under your name in English."), "aTagEn");
   if (both) need(val("aTagEs"), t("Write the line under your name in Spanish."), "aTagEs");
   const folder = slug($("folder").value);
-  need(/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(folder), t("Write a link name (letters, numbers and dashes)."), "folder");
   const parts = name.split(" ");
   const cfg = {
     type: S.type, lang: $("lang").value, folder, today: new Date().toISOString(),
@@ -469,6 +480,8 @@ function collect() {
       beds: val("vBeds"), baths: val("vBaths"), units: val("vUnits"), living: numOf(val("vLiving")), bsmt: numOf(val("vBsmt")),
       lotAcres: val("vLot"), year: val("vYear"), consult: $("vConsult").value };
   }
+  /* last, so the messages follow the order of the form */
+  need(/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(folder), t("Write a link name (letters, numbers and dashes)."), "folder");
   return cfg;
 }
 function formSnap() {
@@ -488,7 +501,7 @@ function titleOf(cfg) {
 
 /* ---------------- build + preview ---------------- */
 let cssP = null;
-const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211g").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
+const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211h").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
 let fontCssP = null;
 /* the Archivo letters, packed inside the picture maker so the preview picture uses the right font */
 function getFontCss() {
@@ -588,6 +601,7 @@ async function doPreview(scroll) {
     const msg = err.message || t("Something is missing.");
     $("formErr").textContent = msg;
     if (!$("previewCard").hidden) $("shareStatus").textContent = t("Not updated yet:") + " " + msg;
+    $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = true;
     if (scroll && err.field) { const el = $(err.field); el.scrollIntoView({ behavior: "smooth", block: "center" }); if (el.focus) setTimeout(() => el.focus(), 300); }
     return;
   }
@@ -626,10 +640,12 @@ function pubWait() { $("publishBtn").disabled = true; $("publishBtn").textConten
 function pubReady() { $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = !PUBLISHER; }
 $("publishBtn").addEventListener("click", async () => {
   let b = S.built;
+  if ($("publishBtn").dataset.busy) return;
   $("pubErr").textContent = "";
   if (!b) { $("pubErr").textContent = t("Press See the flyer first."); return; }
+  $("publishBtn").dataset.busy = "1"; $("publishBtn").disabled = true;
   /* never stop without a word: no picture yet means make the simple one now */
-  if (!S.shareJpg) { try { S.shareJpg = await simpleSharePic(b.cfg); $("sharePic").src = S.shareJpg; $("shareStatus").textContent = ""; } catch (e) { $("pubErr").textContent = t("Could not make the picture. Press See the flyer again."); return; } }
+  if (!S.shareJpg) { try { S.shareJpg = await simpleSharePic(b.cfg); $("sharePic").src = S.shareJpg; $("shareStatus").textContent = ""; } catch (e) { $("pubErr").textContent = t("Could not make the picture. Press See the flyer again."); delete $("publishBtn").dataset.busy; pubReady(); return; } }
   $("publishBtn").innerHTML = '<span class="spin"></span> ' + t("Putting it online…"); $("publishBtn").disabled = true;
   try {
     let ex = await callPublisher({ action: "exists", folder: b.cfg.folder, password: S.password });
@@ -644,13 +660,26 @@ $("publishBtn").addEventListener("click", async () => {
       b = await buildAll(); S.built = b;
       ex = { ok: true, free: true };
     }
-    const files = [{ path: "index.html", b64: btoa(unescape(encodeURIComponent(b.html))) }];
-    files.push({ path: "assets/headshot.jpg", b64: b.assets["headshot.jpg"].split(",")[1] });
-    files.push({ path: "assets/las-americas-logo.png", b64: b.assets["las-americas-logo.png"].split(",")[1] });
-    files.push({ path: "assets/share-preview.jpg", b64: S.shareJpg.split(",")[1] });
-    if (b.assets["property.jpg"]) files.push({ path: "assets/property.jpg", b64: b.assets["property.jpg"].split(",")[1] });
-    const r = await callPublisher({ action: "publish", password: S.password, folder: b.cfg.folder, title: titleOf(b.cfg), by: b.cfg.agent.name, update: !ex.free, files });
-    if (!r.ok) throw new Error(t(r.msg) || t("It did not go online."));
+    const send = () => {
+      const files = [{ path: "index.html", b64: btoa(unescape(encodeURIComponent(b.html))) }];
+      files.push({ path: "assets/headshot.jpg", b64: b.assets["headshot.jpg"].split(",")[1] });
+      files.push({ path: "assets/las-americas-logo.png", b64: b.assets["las-americas-logo.png"].split(",")[1] });
+      files.push({ path: "assets/share-preview.jpg", b64: S.shareJpg.split(",")[1] });
+      if (b.assets["property.jpg"]) files.push({ path: "assets/property.jpg", b64: b.assets["property.jpg"].split(",")[1] });
+      return callPublisher({ action: "publish", password: S.password, folder: b.cfg.folder, title: titleOf(b.cfg), by: b.cfg.agent.name, update: !ex.free, files });
+    };
+    let r = await send();
+    if (!r.ok && r.code === "taken") {
+      /* someone else took this name a second ago: take the next free one */
+      const free = await nextFree(b.cfg.folder);
+      if (!free) throw new Error(t("Could not find a free link name. Change the link name and try again."));
+      $("folder").value = free; S.folderTouched = true; showLink();
+      b = await buildAll(); S.built = b; ex = { ok: true, free: true };
+      r = await send();
+    }
+    if (!r.ok) throw new Error(r.code === "server" ? t("The website did not take it this time. Wait a minute and press Put it online again.") : (t(r.msg) || t("It did not go online.")));
+    /* from now on this is their flyer: fixing a typo and pressing Put it online again updates it, it does not make a second one */
+    S.editing = b.cfg.folder; S.folderTouched = true;
     $("result").hidden = false; $("sendTip").hidden = true;
     $("resultTitle").textContent = r.updated ? t("Your flyer is updated") : t("Your flyer is online");
     $("resultLink").textContent = r.url; $("openBtn").href = r.url;
@@ -660,7 +689,8 @@ $("publishBtn").addEventListener("click", async () => {
     $("pubErr").textContent = err.message || t("It did not go online. Try again.");
     if (/password/i.test(err.message || "")) { sessionStorage.removeItem("fmPw"); }
   }
-  $("publishBtn").textContent = t("Put it online"); $("publishBtn").disabled = false;
+  delete $("publishBtn").dataset.busy;
+  if (S.shareJpg) pubReady(); else pubWait();     /* they changed something while it was going online: it rebuilds first */
 });
 $("copyBtn").addEventListener("click", () => copyWithFlash($("copyBtn"), $("resultLink").textContent, "Copy the link"));
 /* The Copy button only appears once the website shows THIS version of the page and its picture.
