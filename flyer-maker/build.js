@@ -602,8 +602,10 @@
   function buildProperty(c, css) {
     var p = c.property, f = c.agent.first, price = money(p.price);
     var facts = factsProperty(p);
+    var upd = c.today || new Date();   /* state rule: a page with property facts shows when they were last updated */
     var W = { es: {}, en: {} };
     W.es = {
+      factsUpdated: "Información de la propiedad actualizada: " + upd.getDate() + " de " + MONTHS_ES[upd.getMonth()] + " de " + upd.getFullYear(),
       featuredTitle: "Propiedad destacada", featName: p.nameEs, featBody: p.bodyEs, featCta: "Preguntar por esta propiedad",
       estTitle: "Estima tu pago mensual",
       estSub: "Para esta propiedad de " + price + " — a " + p.years + " años, con los impuestos incluidos en el total. Ajusta el enganche y la tasa para ver tu pago.",
@@ -619,6 +621,7 @@
       msgHello: "Hola " + f + ", vi tu flyer.", msgName: " Soy {name}.", msgInterest: " Estoy interesado en: {opt}."
     };
     W.en = {
+      factsUpdated: "Property information last updated: " + MONTHS_EN[upd.getMonth()] + " " + upd.getDate() + ", " + upd.getFullYear(),
       featuredTitle: "Featured listing", featName: p.nameEn, featBody: p.bodyEn, featCta: "Ask about this property",
       estTitle: "Estimate your monthly payment",
       estSub: "For this " + price + " property — " + p.years + " years, with taxes included in the total. Adjust the down payment and the rate to see your payment.",
@@ -647,6 +650,7 @@
       '          <div class="price">' + esc(price) + '</div>\n        </div>\n        <div class="feat-body">\n          ' + x("featName", "h3") + '\n' +
       '          <div class="addr">\n            ' + IC.pin + '\n            <span>' + esc(p.address) + '</span>\n          </div>\n          <div class="facts">\n' +
       facts.map(function (fa, i) { return '            ' + x("fact" + i, "span", 'class="fact"'); }).join("\n") + '\n          </div>\n' +
+      '          ' + x("factsUpdated", "p", 'class="note"') + '\n' +
       '          ' + x("featBody", "p", 'class="feat-text"') + '\n' +
       '          <a class="btn btn-lime feat-cta" data-wa="property" target="_blank" rel="noopener" href="https://wa.me/' + esc(c.agent.wa) + '">\n            ' + IC.wa + '\n            ' + x("featCta") + '\n          </a>\n        </div>\n      </article>\n    </div>\n  </section>\n\n' +
       '  <section>\n    <div class="wrap">\n      <div class="estimator glass">\n        ' + x("estTitle", "h2") + '\n        ' + x("estSub", "p", 'class="sub"') + '\n' +
