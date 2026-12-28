@@ -138,8 +138,8 @@ h2{font-size:clamp(25px,6vw,32px);font-weight:900;line-height:1.15;letter-spacin
    keep photo, name, rating and both buttons inside the first screen */
 @media (min-width:700px) and (max-height:760px){
   .hero{padding-top:16px}
-  .hero-photo{width:min(360px,34vh);margin-bottom:12px}
-  .hero h1{font-size:44px}
+  .hero-photo{width:min(360px,27vh);margin-bottom:10px}
+  .hero h1,.hero .broker{font-size:36px}
   .tagline{margin-top:4px}
   .role{margin-top:2px}
   .trust{margin-top:6px}
@@ -149,7 +149,8 @@ h2{font-size:clamp(25px,6vw,32px);font-weight:900;line-height:1.15;letter-spacin
 .photo-clip{border-radius:18px;overflow:hidden}
 .photo-clip img{width:100%;aspect-ratio:4/4.35;object-fit:cover;object-position:50% 32%;
   filter:saturate(1.07) contrast(1.04) brightness(1.02)}
-.hero h1{font-size:clamp(36px,8vw,54px);font-weight:900;line-height:1.05;letter-spacing:-.02em}
+.hero h1,.hero .broker{font-size:clamp(30px,8vw,38px);font-weight:900;line-height:1.1;letter-spacing:-.02em} /* the brokerage name is never smaller than the agent name (state rule) */
+.hero .broker{text-wrap:balance}
 .tagline{color:var(--lime-bright);font-weight:800;font-size:clamp(17px,4vw,21px);margin-top:10px}
 .role{color:var(--muted);font-weight:600;font-size:16.5px;margin-top:6px}
 .trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;color:rgba(255,255,255,.84);font-weight:600;font-size:14.5px;margin-top:12px}
@@ -310,8 +311,9 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
           </div>
         </div>
         <h1>Jonathan Aquino</h1>
+        <p class="broker">Las Americas Real Estate</p>
         <p class="tagline" data-i18n="tagline">Creando oportunidades en bienes raíces</p>
-        <p class="role">REALTOR® · Las Americas Real Estate</p>
+        <p class="role">REALTOR®</p>
         <div class="trust">
           <span><span class="star">★</span> <span data-i18n="rating">4.8 en Google (84 reseñas)</span> <span class="nowrap">· Las Americas Real Estate</span></span>
           <span>Se habla español</span>
@@ -349,11 +351,11 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
           <div class="facts">
             <span class="fact" data-i18n="featSqft">Lote de 6,357 pies² (0.15 acres)</span>
             <span class="fact" data-i18n="featBldg">Edificio ≈ 2,052 pies²</span>
-            <span class="fact" data-i18n="featOperating">Negocio en operación</span>
+            <span class="fact" data-i18n="featEquip">Equipo incluido</span>
             <span class="fact" data-i18n="featBoth">Negocio + propiedad</span>
           </div>
-          <p class="note" data-i18n="factsUpdated">Información de la propiedad actualizada: 7 de diciembre de 2026</p>
-          <p class="feat-text" data-i18n="featBody">Un taller de llantas en funcionamiento: la propiedad, el negocio y el equipo, todo vendido junto. Una oportunidad comercial lista para operar desde el primer día.</p>
+          <p class="note" data-i18n="factsUpdated">Información de la propiedad actualizada: 28 de diciembre de 2026</p>
+          <p class="feat-text" data-i18n="featBody">Un taller de llantas: la propiedad, el negocio y el equipo, todo vendido junto. Ya está equipado, así que no empiezas con un edificio vacío.</p>
           <a class="btn btn-lime feat-cta" data-wa="property" target="_blank" rel="noopener" href="https://wa.me/14754194315">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.04 21.5h-.01a9.43 9.43 0 0 1-4.8-1.32l-.35-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.45-5.03c0-5.2 4.24-9.44 9.46-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.77 6.68c0 5.21-4.24 9.45-9.46 9.45zm8.05-17.5A11.3 11.3 0 0 0 12.04.67C5.77.67.66 5.77.66 12.04c0 2 .52 3.96 1.52 5.68L.57 23.33l5.74-1.5a11.33 11.33 0 0 0 5.73 1.46h.01c6.27 0 11.37-5.1 11.38-11.37 0-3.04-1.18-5.9-3.34-8.05z"/></svg>
             <span data-i18n="featCta">Preguntar por esta propiedad</span>
@@ -489,9 +491,9 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       featName:"Taller de llantas — negocio y propiedad",
       featSqft:"Lote de 6,357 pies² (0.15 acres)",
       featBldg:"Edificio ≈ 2,052 pies²",
-      featOperating:"Negocio en operación",
+      featEquip:"Equipo incluido",
       featBoth:"Negocio + propiedad",
-      featBody:"Un taller de llantas en funcionamiento: la propiedad, el negocio y el equipo, todo vendido junto. Una oportunidad comercial lista para operar desde el primer día.",
+      featBody:"Un taller de llantas: la propiedad, el negocio y el equipo, todo vendido junto. Ya está equipado, así que no empiezas con un edificio vacío.",
       featCta:"Preguntar por esta propiedad",
       estTitle:"Estima tu pago mensual",
       estSub:"Para esta propiedad de $790,000 — a 25 años, con los impuestos incluidos en el total. Ajusta el enganche y la tasa para ver tu pago.",
@@ -519,7 +521,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       footerPhones:"Celular: (475) 419-4315 · Oficina: (203) 368-2181",
       footerBroker:"Broker: Oswaldo Torres, Lic. CT REB.0759279 · Las Americas Real Estate, fundada en 2007",
       footerSlogan:"Se habla español",
-      factsUpdated:"Información de la propiedad actualizada: 7 de diciembre de 2026",
+      factsUpdated:"Información de la propiedad actualizada: 28 de diciembre de 2026",
       footerFair:"Las Americas Real Estate apoya la igualdad de oportunidades de vivienda para todas las personas.",
       stickyCall:"Llamar",
       toastSaved:"Contacto de Jonathan guardado en tus descargas.",
@@ -541,9 +543,9 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       featName:"Tire shop — business & property",
       featSqft:"6,357 sq ft lot (0.15 acre)",
       featBldg:"Building ≈ 2,052 sq ft",
-      featOperating:"Operating business",
+      featEquip:"Equipment included",
       featBoth:"Business + property",
-      featBody:"A working tire shop — the property, the business and the equipment, all sold together. A commercial opportunity ready to operate from day one.",
+      featBody:"A tire shop: the property, the business and the equipment, all sold together. It is already equipped, so you don't start with an empty building.",
       featCta:"Ask about this property",
       estTitle:"Estimate your monthly payment",
       estSub:"For this $790,000 property — 25 years, with taxes included in the total. Adjust the down payment and the rate to see your payment.",
@@ -571,7 +573,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
       footerPhones:"Cell: (475) 419-4315 · Office: (203) 368-2181",
       footerBroker:"Broker: Oswaldo Torres, Lic. CT REB.0759279 · Las Americas Real Estate, founded 2007",
       footerSlogan:"Se habla español",
-      factsUpdated:"Property information last updated: December 7, 2026",
+      factsUpdated:"Property information last updated: December 28, 2026",
       footerFair:"Las Americas Real Estate supports equal housing opportunity for everyone.",
       stickyCall:"Call",
       toastSaved:"Jonathan's contact saved to your downloads.",

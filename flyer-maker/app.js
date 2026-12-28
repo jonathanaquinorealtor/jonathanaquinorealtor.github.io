@@ -501,7 +501,7 @@ function titleOf(cfg) {
 
 /* ---------------- build + preview ---------------- */
 let cssP = null;
-const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261211h").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
+const getCss = () => (cssP = cssP || fetch("flyer.css?v=20261228a").then((r) => { if (!r.ok) throw new Error("css"); return r.text(); }));
 let fontCssP = null;
 /* the Archivo letters, packed inside the picture maker so the preview picture uses the right font */
 function getFontCss() {
@@ -556,12 +556,14 @@ async function simpleSharePic(cfg) {
   const fit = (text, weight, size, min) => { let s = size; do { x.font = weight + " " + s + 'px "Archivo", system-ui, sans-serif'; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > min); return s; };
   const lines = (text, maxLines) => { const out = []; let cur = ""; String(text || "").split(/\s+/).forEach((w) => { const n = cur ? cur + " " + w : w; if (x.measureText(n).width > maxW && cur) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out.slice(0, maxLines); };
   x.textBaseline = "alphabetic"; x.fillStyle = "#fff";
-  fit(cfg.agent.name, "900", 64, 36); x.fillText(cfg.agent.name, tx, 268);
-  x.fillStyle = "#84c441"; fit(cfg.agent.title, "800", 30, 20); x.fillText(cfg.agent.title, tx, 318);
+  /* state rule: the brokerage name is written as big as the agent name */
+  const ns = fit(cfg.agent.name, "900", 52, 30); x.fillText(cfg.agent.name, tx, 236);
+  const bl = ["Las Americas", "Real Estate"]; bl.forEach((l, i) => x.fillText(l, tx, 236 + (i + 1) * Math.round(ns * 1.12)));
+  const ty = 236 + bl.length * Math.round(ns * 1.12) + 48;
+  x.fillStyle = "#84c441"; fit(cfg.agent.title, "800", 30, 20); x.fillText(cfg.agent.title, tx, ty);
   const line = cfg.lang === "en" ? cfg.agent.taglineEn : cfg.agent.taglineEs;
   x.fillStyle = "#e6e6e6"; x.font = '600 30px "Archivo", system-ui, sans-serif';
-  lines(line, 2).forEach((l, i) => x.fillText(l, tx, 380 + i * 40));
-  x.fillStyle = "#9a9a9a"; x.font = '600 24px "Archivo", system-ui, sans-serif'; x.fillText("Las Americas Real Estate", tx, 560);
+  lines(line, 2).forEach((l, i) => x.fillText(l, tx, ty + 56 + i * 40));
   return c.toDataURL("image/jpeg", 0.88);
 }
 async function makeSharePic(html) {

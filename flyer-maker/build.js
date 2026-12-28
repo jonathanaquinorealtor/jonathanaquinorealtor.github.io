@@ -46,7 +46,7 @@
         vcardBtn: "Guardar mi contacto",
         footerPhones: "Celular: " + a.phone + " · Oficina: " + OFFICE_PHONE,
         footerBroker: "Broker: Oswaldo Torres, Lic. CT REB.0759279 · Las Americas Real Estate, fundada en 2007",
-        footerSlogan: "Líderes Latinos en Real Estate · Se habla español",
+        footerSlogan: "Se habla español",
         footerFair: "Las Americas Real Estate apoya la igualdad de oportunidades de vivienda para todas las personas.",
         toastSaved: "Contacto de " + f + " guardado en tus descargas.",
         replyNote: "Te respondo personalmente. — " + f
@@ -57,7 +57,7 @@
         vcardBtn: "Save my contact",
         footerPhones: "Cell: " + a.phone + " · Office: " + OFFICE_PHONE,
         footerBroker: "Broker: Oswaldo Torres, Lic. CT REB.0759279 · Las Americas Real Estate, founded 2007",
-        footerSlogan: "Líderes Latinos en Real Estate · Se habla español",
+        footerSlogan: "Se habla español",
         footerFair: "Las Americas Real Estate supports equal housing opportunity for everyone.",
         toastSaved: f + "'s contact saved to your downloads.",
         replyNote: "I reply personally. — " + f
@@ -152,8 +152,8 @@
     var a = c.agent;
     return '  <section class="hero">\n    <div class="wrap">\n      <div class="hero-inner">\n        <div class="hero-photo">\n          <div class="photo-frame glass">\n            <div class="photo-clip">\n' +
       '              <img src="assets/headshot.jpg" alt="' + esc(a.name + ", " + a.title + " — Las Americas Real Estate") + '" width="800" height="870">\n' +
-      '            </div>\n          </div>\n        </div>\n        <h1>' + esc(a.name) + '</h1>\n        ' + x("tagline", "p", 'class="tagline"') + '\n' +
-      '        <p class="role">' + esc(a.title) + ' · Las Americas Real Estate</p>\n        <div class="trust">\n' +
+      '            </div>\n          </div>\n        </div>\n        <h1>' + esc(a.name) + '</h1>\n        <p class="broker">Las Americas Real Estate</p>\n        ' + x("tagline", "p", 'class="tagline"') + '\n' +
+      '        <p class="role">' + esc(a.title) + '</p>\n        <div class="trust">\n' +
       '          <span><span class="star">★</span> ' + x("rating") + ' <span class="nowrap">· Las Americas Real Estate</span></span>\n          <span>Se habla español</span>\n          ' + x("area") + '\n        </div>\n';
   }
   function heroCallWa(c, x) {
